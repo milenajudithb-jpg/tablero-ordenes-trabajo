@@ -3,42 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tablero de Órdenes de Trabajo · Taller TRANSDA</title>
+<meta name="theme-color" content="#335379">
+<title>Tablero de Órdenes de Trabajo · TRANSDA S.A.</title>
+<link rel="stylesheet" href="tema.css">
 <style>
-:root{color-scheme:light;--bg:#f5f6f8;--surface:#fff;--ink:#191919;--ink2:#666;--line:#e2e4e8;--grid:#ececef;
- --s1:#257de0;--s1soft:#9dc8f7;--gray:#b9bcc2;--n1:#84b9f3;--n2:#519ced;--n3:#257de0;--n4:#1757ac;--warn:#b45309}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111214;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#2c2e33;--grid:#25272b;
- --s1:#338ced;--s1soft:#1b64be;--gray:#555960;--n1:#84b9f3;--n2:#519ced;--n3:#338ced;--n4:#1757ac;--warn:#f59e0b}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Arial,Helvetica,sans-serif}
-header{background:var(--surface);border-bottom:1px solid var(--line);padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-h1{font-size:18px;margin:0}h1 small{display:block;font-weight:400;color:var(--ink2);font-size:12px;margin-top:2px}
-label{font-size:12px;color:var(--ink2);margin-right:6px}
-select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
-main{max-width:1180px;margin:0 auto;padding:18px 16px 40px;display:grid;gap:16px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-.tile,.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.tile .k{font-size:12px;color:var(--ink2)}.tile .v{font-size:28px;font-weight:700;margin-top:2px;letter-spacing:-.5px}
-.tile .s{font-size:12px;color:var(--ink2);margin-top:2px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:860px){.grid2{grid-template-columns:1fr}}
-.card h2{font-size:14px;margin:0 0 2px}.card p.sub{margin:0 0 10px;color:var(--ink2);font-size:12px}
+*{box-sizing:border-box}body{margin:0;font-size:14px;line-height:1.5}
+h1{font-size:18px;margin:0}
+main{max-width:1180px;margin:0 auto;padding:22px 16px 40px;display:grid;gap:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.tile .k{margin-bottom:2px}.tile .v{font-size:30px;margin-top:2px;line-height:1.1}
+.tile .s{font-size:12px;color:var(--ink2);margin-top:4px}
+.grid2>*,main>*{min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+.card{padding:18px 20px}.card h2{margin:0 0 2px}.card p.sub{margin:0 0 12px;font-size:12px}
 svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:var(--ink2);font-size:11px;font-family:inherit}
 .bar{cursor:default}.hit{fill:transparent}
-table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
-th:first-child,td:first-child{text-align:left}th{font-weight:700;color:var(--ink2);font-size:12px}
-.tag{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
-.nivel{display:grid;grid-template-columns:150px 1fr 90px;gap:8px;align-items:center;margin:6px 0}
-.nivel .track{height:14px;background:var(--grid);border-radius:0 4px 4px 0;overflow:hidden}.nivel .fill{height:100%;border-radius:0 4px 4px 0}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+.nivel{display:grid;grid-template-columns:150px 1fr 90px;gap:8px;align-items:center;margin:8px 0}
+.nivel .track{height:14px;overflow:hidden}.nivel .fill{height:100%}
 .nivel .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2);font-size:12px}
-#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:6px;font-size:12px;display:none;z-index:9;max-width:240px}
+#tip{position:fixed;pointer-events:none;background:var(--navy-d);color:#fff;padding:7px 10px;border-radius:8px;font-size:12px;display:none;z-index:9;max-width:240px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 details{margin-top:8px}summary{cursor:pointer;color:var(--ink2);font-size:12px}
 .note{color:var(--ink2);font-size:12px}.scroll{max-height:340px;overflow:auto}
-footer{color:var(--ink2);font-size:12px;text-align:center;padding:0 16px 24px}
+footer{color:var(--ink2);font-size:12px;text-align:center;padding:0 16px 28px}footer b{color:var(--s1d)}
 </style>
 </head>
 <body>
 <header>
   <h1>Tablero de Órdenes de Trabajo<small id="corte">Taller TRANSDA</small></h1>
-  <div><a href="captura.html" style="font-size:13px;margin-right:14px;color:var(--s1)">Registrar OT y repuestos →</a><label for="mes">Mes</label><select id="mes"></select></div>
+  <div class="acc"><a href="captura.html">Registrar OT y repuestos →</a><span><label for="mes">Mes</label><select id="mes"></select></span></div>
 </header>
 <main>
   <section class="tiles" id="tiles"></section>
@@ -61,7 +55,7 @@ footer{color:var(--ink2);font-size:12px;text-align:center;padding:0 16px 24px}
   </section>
   <section class="card"><h2>Resumen mensual</h2><div class="scroll" id="tabla_meses"></div></section>
 </main>
-<footer>Mes = mes de la fecha de inicio de la OT. Tiempo de resolución = fin menos inicio (reloj corrido) de OT finalizadas. No se publican nombres de pilotos ni mecánicos.</footer>
+<footer><b>TRANSDA S.A.</b> · Mes = mes de la fecha de inicio de la OT. Tiempo de resolución = fin menos inicio (reloj corrido) de OT finalizadas. No se publican nombres de pilotos ni mecánicos.</footer>
 <div id="tip"></div>
 <script>
 const MN=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -102,7 +96,7 @@ function bars(el,items,opt={}){
   const every=Math.ceil(n/(opt.maxlab||10));
   items.forEach((it,i)=>{
     const x=L+iw*i+(iw-bw)/2,h=(H-T-B)*it.v/top,y=H-B-h;
-    if(it.v>0)s+=`<path d="M${x},${H-B} V${y+4} Q${x},${y} ${x+4},${y} H${x+bw-4} Q${x+bw},${y} ${x+bw},${y+4} V${H-B} Z" fill="${it.hi?css('--s1'):(opt.soft?css('--s1soft'):css('--s1'))}"/>`;
+    if(it.v>0)s+=`<path d="M${x},${H-B} V${y+4} Q${x},${y} ${x+4},${y} H${x+bw-4} Q${x+bw},${y} ${x+bw},${y+4} V${H-B} Z" fill="${it.hi?css('--s1d'):(opt.soft?css('--s1soft'):css('--s1'))}"/>`;
     s+=`<rect class="hit" x="${L+iw*i}" y="${T}" width="${iw}" height="${H-T-B}" data-tip="${it.tip}"/>`;
     if(i%every===0||it.hi)s+=`<text x="${x+bw/2}" y="${H-6}" text-anchor="middle">${it.lab}</text>`;
   });
@@ -118,10 +112,10 @@ function line(el,items,opt={}){
   for(let i=0;i<=4;i++){const y=T+(H-T-B)*(1-i/4);s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="${css('--grid')}"/><text x="${L-6}" y="${y+4}" text-anchor="end">${(top*i/4).toLocaleString('es-GT',{maximumFractionDigits:1})}</text>`}
   const X=i=>L+iw*i,Y=v=>H-B-(H-T-B)*v/top;
   const pts=items.map((it,i)=>it.v==null?null:[X(i),Y(it.v)]).filter(Boolean);
-  s+=`<polyline fill="none" stroke="${css('--s1')}" stroke-width="2" stroke-linejoin="round" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
+  s+=`<polyline fill="none" stroke="${css('--s1d')}" stroke-width="2.4" stroke-linejoin="round" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
   const every=Math.ceil(n/9);
   items.forEach((it,i)=>{
-    if(it.v!=null)s+=`<circle cx="${X(i)}" cy="${Y(it.v)}" r="${it.hi?5:3}" fill="${it.hi?css('--s1'):css('--surface')}" stroke="${css('--s1')}" stroke-width="2"/>`;
+    if(it.v!=null)s+=`<circle cx="${X(i)}" cy="${Y(it.v)}" r="${it.hi?5:3}" fill="${it.hi?css('--fur'):css('--surface')}" stroke="${it.hi?css('--fur'):css('--s1d')}" stroke-width="2"/>`;
     s+=`<rect class="hit" x="${X(i)-iw/2}" y="${T}" width="${iw}" height="${H-T-B}" data-tip="${it.tip}"/>`;
     if(i%every===0||it.hi)s+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${it.lab}</text>`;
   });
@@ -139,7 +133,7 @@ function render(){
     ['Dentro de la meta',fP(pctMeta),`resueltas en ${D.meta_horas} h o menos`],
     ['Abiertas hoy',fN(P.total),`${fN(P.alerta)} con más de ${D.alerta_dias} días · la más antigua ${fN(P.max_dias)} días`],
     ['Datos por revisar',fN(M.revisar),'OT del mes con fechas o estado incoherentes']
-  ].map(t=>`<div class="tile"><div class="k">${t[0]}</div><div class="v">${t[1]}</div><div class="s">${t[2]}</div></div>`).join('');
+  ].map((t,i)=>`<div class="tile${['','','','','t-warn','t-bad'][i]?' '+['','','','','t-warn','t-bad'][i]:''}"><div class="k">${t[0]}</div><div class="v">${t[1]}</div><div class="s">${t[2]}</div></div>`).join('');
 
   bars('c_meses',keys.map(k=>({v:D.meses[k].ots,lab:lab(k),hi:k===MES,tip:`<b>${labL(k)}</b><br>${fN(D.meses[k].ots)} OT iniciadas<br>${fN(D.meses[k].fin)} finalizadas`})),{soft:true,aria:'OT iniciadas por mes',maxlab:9});
   line('c_med',keys.map(k=>({v:D.meses[k].med,lab:lab(k),hi:k===MES,tip:`<b>${labL(k)}</b><br>Mediana ${fH(D.meses[k].med)} h<br>Promedio ${fH(D.meses[k].avg)} h`})),{aria:'Tiempo mediano de resolución por mes'});
@@ -163,7 +157,7 @@ function render(){
   document.getElementById('pend_sub').textContent=`${fN(P.total)} OT en reparación o en espera; ${fN(P.viejas)} tienen más de 90 días (probablemente quedaron sin cerrar en el Excel).`;
   document.getElementById('aging').innerHTML=P.aging.map(a=>`<div class="nivel"><span>${a[0]}</span><div class="track"><div class="fill" style="width:${a[1]/mxA*100}%;background:var(--s1)" data-tip="${a[0]}<br>${fN(a[1])} OT"></div></div><span class="n">${fN(a[1])}</span></div>`).join('');
   document.getElementById('rec_sub').textContent=`${fN(P.recientes.length)} OT. Las de más de 90 días no se listan aquí.`;
-  document.getElementById('recientes').innerHTML=`<table><tr><th>Nº OT</th><th>Unidad</th><th>Tipo</th><th>Estado</th><th>Días</th></tr>${P.recientes.map(o=>`<tr><td>${o.ot}</td><td>${o.unidad||'−'}</td><td>${o.tipo||'−'}</td><td><span class="tag">${o.estado==='Stand-By'?'En espera':'En reparación'}</span></td><td>${o.dias}</td></tr>`).join('')}</table>`;
+  document.getElementById('recientes').innerHTML=`<table><tr><th>Nº OT</th><th>Unidad</th><th>Tipo</th><th>Estado</th><th>Días</th></tr>${P.recientes.map(o=>`<tr><td>${o.ot}</td><td>${o.unidad||'−'}</td><td>${o.tipo||'−'}</td><td><span class="tag ${o.estado==='Stand-By'?'sb':'rep'}">${o.estado==='Stand-By'?'En espera':'En reparación'}</span></td><td>${o.dias}</td></tr>`).join('')}</table>`;
 
   document.getElementById('tabla_meses').innerHTML=`<table><tr><th>Mes</th><th>OT</th><th>Finalizadas</th><th>% fin.</th><th>Mediana h</th><th>Promedio h</th><th>% en meta</th><th>Por revisar</th></tr>${keys.slice().reverse().map(k=>{const x=D.meses[k];return `<tr><td>${labL(k)}</td><td>${fN(x.ots)}</td><td>${fN(x.fin)}</td><td>${fP(x.ots?x.fin/x.ots:0)}</td><td>${fH(x.med)}</td><td>${fH(x.avg)}</td><td>${fP(x.validas?x.meta/x.validas:0)}</td><td>${fN(x.revisar)}</td></tr>`}).join('')}</table>`;
 }
