@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero de Órdenes de Trabajo · Taller TRANSDA</title>
+<style>
+:root{color-scheme:light;--bg:#f5f6f8;--surface:#fff;--ink:#191919;--ink2:#666;--line:#e2e4e8;--grid:#ececef;
+ --s1:#257de0;--s1soft:#9dc8f7;--gray:#b9bcc2;--n1:#84b9f3;--n2:#519ced;--n3:#257de0;--n4:#1757ac;--warn:#b45309}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111214;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#2c2e33;--grid:#25272b;
+ --s1:#338ced;--s1soft:#1b64be;--gray:#555960;--n1:#84b9f3;--n2:#519ced;--n3:#338ced;--n4:#1757ac;--warn:#f59e0b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Arial,Helvetica,sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:18px;margin:0}h1 small{display:block;font-weight:400;color:var(--ink2);font-size:12px;margin-top:2px}
+label{font-size:12px;color:var(--ink2);margin-right:6px}
+select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 40px;display:grid;gap:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile,.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.tile .k{font-size:12px;color:var(--ink2)}.tile .v{font-size:28px;font-weight:700;margin-top:2px;letter-spacing:-.5px}
+.tile .s{font-size:12px;color:var(--ink2);margin-top:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+.card h2{font-size:14px;margin:0 0 2px}.card p.sub{margin:0 0 10px;color:var(--ink2);font-size:12px}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:var(--ink2);font-size:11px;font-family:inherit}
+.bar{cursor:default}.hit{fill:transparent}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}th{font-weight:700;color:var(--ink2);font-size:12px}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.nivel{display:grid;grid-template-columns:150px 1fr 90px;gap:8px;align-items:center;margin:6px 0}
+.nivel .track{height:14px;background:var(--grid);border-radius:0 4px 4px 0;overflow:hidden}.nivel .fill{height:100%;border-radius:0 4px 4px 0}
+.nivel .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2);font-size:12px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:6px;font-size:12px;display:none;z-index:9;max-width:240px}
+details{margin-top:8px}summary{cursor:pointer;color:var(--ink2);font-size:12px}
+.note{color:var(--ink2);font-size:12px}.scroll{max-height:340px;overflow:auto}
+footer{color:var(--ink2);font-size:12px;text-align:center;padding:0 16px 24px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tablero de Órdenes de Trabajo<small id="corte">Taller TRANSDA</small></h1>
+  <div><label for="mes">Mes</label><select id="mes"></select></div>
+</header>
+<main>
+  <section class="tiles" id="tiles"></section>
+  <section class="grid2">
+    <div class="card"><h2>OT iniciadas por mes</h2><p class="sub">El mes elegido va resaltado. Pasa el cursor sobre una barra.</p><div id="c_meses"></div></div>
+    <div class="card"><h2>Tiempo mediano de resolución por mes (horas)</h2><p class="sub">Solo OT finalizadas con fechas coherentes.</p><div id="c_med"></div></div>
+  </section>
+  <section class="grid2">
+    <div class="card"><h2>Resolución por nivel</h2><p class="sub" id="niv_sub"></p><div id="niveles"></div></div>
+    <div class="card"><h2>OT iniciadas por día</h2><p class="sub" id="dia_sub"></p><div id="c_dias"></div></div>
+  </section>
+  <section class="grid2">
+    <div class="card"><h2>Por tipo de trabajo</h2><p class="sub">OT del mes elegido.</p><div id="tipos"></div></div>
+    <div class="card"><h2>Unidades con más OT</h2><p class="sub">Las 10 unidades con más órdenes en el mes.</p><div id="unidades"></div></div>
+  </section>
+  <section class="card"><h2>Repuestos</h2><p class="sub">Según la hoja REPUESTOS del libro de control.</p><div id="repuestos"></div></section>
+  <section class="grid2">
+    <div class="card"><h2>OT abiertas a la fecha de corte</h2><p class="sub" id="pend_sub"></p><div id="aging"></div></div>
+    <div class="card"><h2>OT abiertas de los últimos 90 días</h2><p class="sub" id="rec_sub"></p><div class="scroll" id="recientes"></div></div>
+  </section>
+  <section class="card"><h2>Resumen mensual</h2><div class="scroll" id="tabla_meses"></div></section>
+</main>
+<footer>Mes = mes de la fecha de inicio de la OT. Tiempo de resolución = fin menos inicio (reloj corrido) de OT finalizadas. No se publican nombres de pilotos ni mecánicos.</footer>
+<div id="tip"></div>
+<script>
+const MN=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fN=n=>n==null?'−':Number(n).toLocaleString('es-GT');
+const fH=n=>n==null?'−':Number(n).toLocaleString('es-GT',{minimumFractionDigits:1,maximumFractionDigits:1});
+const fP=n=>n==null?'−':(n*100).toLocaleString('es-GT',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';
+const fQ=n=>'Q '+Number(n||0).toLocaleString('es-GT',{minimumFractionDigits:2,maximumFractionDigits:2});
+const lab=k=>{const [y,m]=k.split('-');return MN[+m-1]+' '+y.slice(2)};
+const labL=k=>{const [y,m]=k.split('-');return MN[+m-1]+' '+y};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const tip=document.getElementById('tip');
+function showTip(e,html){tip.innerHTML=html;tip.style.display='block';const w=tip.offsetWidth;let x=e.clientX+12;if(x+w>innerWidth-8)x=e.clientX-w-12;tip.style.left=x+'px';tip.style.top=(e.clientY+12)+'px'}
+function hideTip(){tip.style.display='none'}
+document.addEventListener('mouseover',e=>{const t=e.target.closest('[data-tip]');if(t)showTip(e,t.dataset.tip)});
+document.addEventListener('mousemove',e=>{if(e.target.closest('[data-tip]'))showTip(e,e.target.closest('[data-tip]').dataset.tip);else hideTip()});
+document.addEventListener('touchstart',e=>{const t=e.target.closest('[data-tip]');if(t){const p=e.touches[0];showTip(p,t.dataset.tip)}else hideTip()},{passive:true});
+
+let D,MES;
+fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{D=d;init()}).catch(()=>{document.body.insertAdjacentHTML('afterbegin','<p style="padding:20px">No se pudo cargar data.json</p>')});
+
+function init(){
+  const keys=Object.keys(D.meses).sort();
+  const cur=D.corte.slice(0,7);
+  const sel=document.getElementById('mes');
+  sel.innerHTML=keys.slice().reverse().map(k=>`<option value="${k}">${labL(k)}${k===cur?' (en curso)':''}</option>`).join('');
+  MES=keys.includes(cur)?cur:keys[keys.length-1];
+  sel.value=MES;sel.onchange=()=>{MES=sel.value;render()};
+  const [y,m,d]=D.corte.split('-');document.getElementById('corte').textContent=`Taller TRANSDA · corte al ${d}/${m}/${y}`;
+  render();addEventListener('resize',()=>render());
+}
+
+function bars(el,items,opt={}){
+  const W=560,H=opt.h||190,L=34,B=22,T=8,R=6,n=items.length,iw=(W-L-R)/n,bw=Math.max(3,Math.min(22,iw*.62));
+  const mx=Math.max(1,...items.map(i=>i.v)),top=niceMax(mx);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${opt.aria||''}">`;
+  for(let i=0;i<=4;i++){const y=T+(H-T-B)*(1-i/4);s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="${css('--grid')}"/><text x="${L-6}" y="${y+4}" text-anchor="end">${fN(Math.round(top*i/4))}</text>`}
+  const every=Math.ceil(n/(opt.maxlab||10));
+  items.forEach((it,i)=>{
+    const x=L+iw*i+(iw-bw)/2,h=(H-T-B)*it.v/top,y=H-B-h;
+    if(it.v>0)s+=`<path d="M${x},${H-B} V${y+4} Q${x},${y} ${x+4},${y} H${x+bw-4} Q${x+bw},${y} ${x+bw},${y+4} V${H-B} Z" fill="${it.hi?css('--s1'):(opt.soft?css('--s1soft'):css('--s1'))}"/>`;
+    s+=`<rect class="hit" x="${L+iw*i}" y="${T}" width="${iw}" height="${H-T-B}" data-tip="${it.tip}"/>`;
+    if(i%every===0||it.hi)s+=`<text x="${x+bw/2}" y="${H-6}" text-anchor="middle">${it.lab}</text>`;
+  });
+  s+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="${css('--gray')}"/></svg>`;
+  document.getElementById(el).innerHTML=s;
+}
+function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v)));for(const m of [1,1.2,1.5,2,2.5,3,4,5,6,8,10])if(v<=m*p)return Math.ceil(m*p/4)*4;return v}
+
+function line(el,items,opt={}){
+  const W=560,H=190,L=34,B=22,T=8,R=10,n=items.length;
+  const vals=items.map(i=>i.v).filter(v=>v!=null),top=niceMax(Math.max(1,...vals)),iw=(W-L-R)/Math.max(1,n-1);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${opt.aria||''}">`;
+  for(let i=0;i<=4;i++){const y=T+(H-T-B)*(1-i/4);s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="${css('--grid')}"/><text x="${L-6}" y="${y+4}" text-anchor="end">${(top*i/4).toLocaleString('es-GT',{maximumFractionDigits:1})}</text>`}
+  const X=i=>L+iw*i,Y=v=>H-B-(H-T-B)*v/top;
+  const pts=items.map((it,i)=>it.v==null?null:[X(i),Y(it.v)]).filter(Boolean);
+  s+=`<polyline fill="none" stroke="${css('--s1')}" stroke-width="2" stroke-linejoin="round" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
+  const every=Math.ceil(n/9);
+  items.forEach((it,i)=>{
+    if(it.v!=null)s+=`<circle cx="${X(i)}" cy="${Y(it.v)}" r="${it.hi?5:3}" fill="${it.hi?css('--s1'):css('--surface')}" stroke="${css('--s1')}" stroke-width="2"/>`;
+    s+=`<rect class="hit" x="${X(i)-iw/2}" y="${T}" width="${iw}" height="${H-T-B}" data-tip="${it.tip}"/>`;
+    if(i%every===0||it.hi)s+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${it.lab}</text>`;
+  });
+  s+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="${css('--gray')}"/></svg>`;
+  document.getElementById(el).innerHTML=s;
+}
+
+function render(){
+  const keys=Object.keys(D.meses).sort(),M=D.meses[MES],P=D.pendientes;
+  const fin=M.fin,pctFin=M.ots?fin/M.ots:0,pctMeta=M.validas?M.meta/M.validas:0;
+  document.getElementById('tiles').innerHTML=[
+    ['OT iniciadas',fN(M.ots),labL(MES)],
+    ['Finalizadas',fP(pctFin),`${fN(fin)} de ${fN(M.ots)} · ${fN(M.rep)} en reparación · ${fN(M.sb)} en espera`],
+    ['Tiempo mediano',fH(M.med)+' h',`promedio ${fH(M.avg)} h · más larga ${fH(M.max)} h`],
+    ['Dentro de la meta',fP(pctMeta),`resueltas en ${D.meta_horas} h o menos`],
+    ['Abiertas hoy',fN(P.total),`${fN(P.alerta)} con más de ${D.alerta_dias} días · la más antigua ${fN(P.max_dias)} días`],
+    ['Datos por revisar',fN(M.revisar),'OT del mes con fechas o estado incoherentes']
+  ].map(t=>`<div class="tile"><div class="k">${t[0]}</div><div class="v">${t[1]}</div><div class="s">${t[2]}</div></div>`).join('');
+
+  bars('c_meses',keys.map(k=>({v:D.meses[k].ots,lab:lab(k),hi:k===MES,tip:`<b>${labL(k)}</b><br>${fN(D.meses[k].ots)} OT iniciadas<br>${fN(D.meses[k].fin)} finalizadas`})),{soft:true,aria:'OT iniciadas por mes',maxlab:9});
+  line('c_med',keys.map(k=>({v:D.meses[k].med,lab:lab(k),hi:k===MES,tip:`<b>${labL(k)}</b><br>Mediana ${fH(D.meses[k].med)} h<br>Promedio ${fH(D.meses[k].avg)} h`})),{aria:'Tiempo mediano de resolución por mes'});
+
+  const nm=['Nivel 1 · hasta 2 h','Nivel 2 · de 2 a 8 h','Nivel 3 · de 8 a 24 h','Nivel 4 · más de 24 h'],nc=['--n1','--n2','--n3','--n4'],tot=M.niv.reduce((a,b)=>a+b,0)||1;
+  document.getElementById('niv_sub').textContent=`${fN(tot)} OT finalizadas del mes con tiempo válido.`;
+  document.getElementById('niveles').innerHTML=M.niv.map((v,i)=>`<div class="nivel"><span>${nm[i]}</span><div class="track"><div class="fill" style="width:${v/tot*100}%;background:var(${nc[i]})" data-tip="${nm[i]}<br>${fN(v)} OT (${fP(v/tot)})"></div></div><span class="n">${fN(v)} · ${fP(v/tot)}</span></div>`).join('');
+
+  const [yy,mm]=MES.split('-'),nd=new Date(+yy,+mm,0).getDate(),dias=[];
+  for(let d=1;d<=nd;d++){const x=M.dias_mes[d]||[0,0];dias.push({v:x[0],lab:String(d),tip:`<b>${d} de ${MN[+mm-1]}</b><br>${x[0]} iniciadas<br>${x[1]} finalizadas`})}
+  document.getElementById('dia_sub').textContent=`${labL(MES)}: ${fN(M.ots)} OT en ${nd} días.`;
+  bars('c_dias',dias,{aria:'OT iniciadas por día',maxlab:16});
+
+  const tp=Object.entries(M.tipos).sort((a,b)=>b[1].ots-a[1].ots);
+  document.getElementById('tipos').innerHTML=`<table><tr><th>Tipo</th><th>OT</th><th>% fin.</th><th>Mediana h</th><th>Promedio h</th></tr>${tp.map(([t,x])=>`<tr><td>${t}</td><td>${fN(x.ots)}</td><td>${fP(x.ots?x.fin/x.ots:0)}</td><td>${fH(x.med)}</td><td>${fH(x.avg)}</td></tr>`).join('')}</table>`;
+  document.getElementById('unidades').innerHTML=`<table><tr><th>Unidad</th><th>OT en el mes</th></tr>${M.unidades.map(u=>`<tr><td>${u[0]}</td><td>${fN(u[1])}</td></tr>`).join('')}</table>`;
+
+  document.getElementById('repuestos').innerHTML=M.lineas?`<div class="tiles"><div class="tile"><div class="k">OT con repuestos</div><div class="v">${fN(M.otrep)}</div><div class="s">${fP(M.ots?M.otrep/M.ots:0)} de las OT del mes</div></div><div class="tile"><div class="k">Líneas de repuesto</div><div class="v">${fN(M.lineas)}</div></div><div class="tile"><div class="k">Costo total</div><div class="v">${fQ(M.costo)}</div><div class="s">${M.otrep?fQ(M.costo/M.otrep)+' por OT con repuestos':''}</div></div></div>`:`<p class="note">Aún no hay repuestos cargados para ${labL(MES)}. Se llenan en la hoja REPUESTOS del libro de control.</p>`;
+
+  const mxA=Math.max(1,...P.aging.map(a=>a[1]));
+  document.getElementById('pend_sub').textContent=`${fN(P.total)} OT en reparación o en espera; ${fN(P.viejas)} tienen más de 90 días (probablemente quedaron sin cerrar en el Excel).`;
+  document.getElementById('aging').innerHTML=P.aging.map(a=>`<div class="nivel"><span>${a[0]}</span><div class="track"><div class="fill" style="width:${a[1]/mxA*100}%;background:var(--s1)" data-tip="${a[0]}<br>${fN(a[1])} OT"></div></div><span class="n">${fN(a[1])}</span></div>`).join('');
+  document.getElementById('rec_sub').textContent=`${fN(P.recientes.length)} OT. Las de más de 90 días no se listan aquí.`;
+  document.getElementById('recientes').innerHTML=`<table><tr><th>Nº OT</th><th>Unidad</th><th>Tipo</th><th>Estado</th><th>Días</th></tr>${P.recientes.map(o=>`<tr><td>${o.ot}</td><td>${o.unidad||'−'}</td><td>${o.tipo||'−'}</td><td><span class="tag">${o.estado==='Stand-By'?'En espera':'En reparación'}</span></td><td>${o.dias}</td></tr>`).join('')}</table>`;
+
+  document.getElementById('tabla_meses').innerHTML=`<table><tr><th>Mes</th><th>OT</th><th>Finalizadas</th><th>% fin.</th><th>Mediana h</th><th>Promedio h</th><th>% en meta</th><th>Por revisar</th></tr>${keys.slice().reverse().map(k=>{const x=D.meses[k];return `<tr><td>${labL(k)}</td><td>${fN(x.ots)}</td><td>${fN(x.fin)}</td><td>${fP(x.ots?x.fin/x.ots:0)}</td><td>${fH(x.med)}</td><td>${fH(x.avg)}</td><td>${fP(x.validas?x.meta/x.validas:0)}</td><td>${fN(x.revisar)}</td></tr>`}).join('')}</table>`;
+}
+</script>
+</body>
+</html>
