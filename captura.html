@@ -137,6 +137,21 @@ table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:7px 8px
     <div id="c_res"></div>
   </section>
 
+  <!-- ───────── Resumen ───────── -->
+  <section id="t_res" hidden>
+    <div class="card">
+      <h2>Resumen de órdenes de trabajo</h2><p class="sub" id="r_sub"></p>
+      <div class="row">
+        <div class="f"><label for="r_anio">Año</label><select id="r_anio"></select></div>
+        <div class="f"><label for="r_mes">Mes</label><select id="r_mes"></select></div>
+        <div class="f w2"><label for="r_f">Buscar (OT, unidad, piloto, mecánico, reporte)</label><input id="r_f"></div>
+      </div>
+      <div class="acts"><button class="btn sec" id="r_xls">Descargar en Excel</button></div>
+      <div id="r_msg" hidden></div>
+      <div class="scroll" style="max-height:620px" id="r_tab"></div>
+    </div>
+  </section>
+
   <!-- ───────── Abiertas ───────── -->
   <section id="t_abi" hidden>
     <div class="card">
@@ -214,7 +229,7 @@ $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('entrar').c
 $('salir').onclick = () => { store('pin', null); S = { pin: null }; mostrarGate(); };
 
 /* ───────── Pestañas ───────── */
-const TABS = [['ot', 'Registrar OT'], ['rep', 'Repuestos'], ['cie', 'Cierre del día'], ['abi', 'Abiertas'], ['car', 'Cargar datos']];
+const TABS = [['ot', 'Registrar OT'], ['rep', 'Repuestos'], ['cie', 'Cierre del día'], ['res', 'Resumen'], ['abi', 'Abiertas'], ['car', 'Cargar datos']];
 function armar() {
   const admin = S.user.rol === 'admin';
   $('tabs').replaceChildren(...TABS.filter(t => t[0] !== 'car' || admin).map(t => h('button', { role: 'tab', 'data-t': t[0], onclick: () => irA(t[0]) }, t[1])));
@@ -225,6 +240,7 @@ function irA(t) {
   TABS.forEach(x => { const s = $('t_' + x[0]); if (s) s.hidden = x[0] !== t; });
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
   if (t === 'cie' && !$('c_res').children.length) { if (!$('c_fecha').value) $('c_fecha').value = S.d.hoy; cuadre(false); }
+  if (t === 'res' && !$('r_anio').children.length) armarRes();
   window.scrollTo(0, 0);
 }
 function pintarListas() {
@@ -415,6 +431,49 @@ function pintarCuadre(r) {
     bloque('En el registro sin papel físico', 'Se iniciaron ese día y aún no te entregan el papel.', t3),
     ok.length ? h('div', { class: 'card' }, h('h2', null, 'Cuadradas (' + ok.length + ')'), h('p', { class: 'sub' }, ok.map(x => x.ot).join(', '))) : '');
 }
+
+/* ───────── Resumen ───────── */
+const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+let RES = [], RES_PERIODO = '';
+function armarRes() {
+  const hoy = S.d.hoy, y = Number(hoy.slice(0, 4)), ys = []; for (let a = y; a >= 2024; a--) ys.push(a);
+  $('r_anio').replaceChildren(...ys.map(a => h('option', { value: a }, a)));
+  $('r_mes').replaceChildren(h('option', { value: '' }, 'Todo el año'), ...MESES.map((m, i) => h('option', { value: String(i + 1).padStart(2, '0') }, m)));
+  cargarRes();
+}
+async function cargarRes() {
+  const a = $('r_anio').value, m = $('r_mes').value;
+  msg('r_msg', '', 'Cargando…');
+  try {
+    RES = (await api('resumen', { desde: a + '-' + (m || '01') + '-01', hasta: a + '-' + (m || '12') + '-31' })).filas;
+    RES_PERIODO = m ? MESES[Number(m) - 1] + ' ' + a : a; msg('r_msg', '', ''); pintarRes();
+  } catch (e) { msg('r_msg', 'bad', e.mensaje || 'No se pudo cargar.'); }
+}
+function filtrarRes() {
+  const q = $('r_f').value.trim().toLowerCase();
+  return RES.filter(o => !q || [o.ot, o.unidad, o.piloto, o.reporte, o.mec1, o.mec2, o.estado].join(' ').toLowerCase().includes(q));
+}
+const mecRes = o => [o.mec1, o.mec2].filter(Boolean).join(' / ');
+function pintarRes() {
+  const F = filtrarRes(), V = F.slice(0, 300);
+  $('r_sub').textContent = RES_PERIODO + ': ' + F.length.toLocaleString('es-GT') + ' OT' + (F.length > V.length ? '. Se muestran las primeras ' + V.length + '; usa el buscador o descarga el Excel para verlas todas.' : '.');
+  const col = (t, f, w) => ({ t, f, w });
+  const cols = [col('OT', o => o.ot), col('Inicio', o => fmtF(o.fi) + ' ' + (o.hi || '')), col('Unidad', o => o.unidad || '—'), col('Piloto', o => o.piloto || '—'), col('Reporte de trabajo', o => o.reporte || '—', '300px'),
+    col('Fin', o => o.ff ? fmtF(o.ff) + ' ' + (o.hf || '') : (o.estado === 'Finalizado' ? '—' : 'Abierta')), col('Mecánico', o => mecRes(o) || '—'), col('Estado', o => o.estado || '—')];
+  $('r_tab').replaceChildren(V.length ? h('table', null, h('thead', null, h('tr', null, cols.map(c => h('th', null, c.t)))),
+    h('tbody', null, V.map(o => h('tr', { style: 'cursor:pointer', onclick: () => { irA('ot'); buscarOT(o.ot); } }, cols.map(c => h('td', c.w ? { style: 'min-width:' + c.w } : null, c.f(o))))))) : h('p', { class: 'sub' }, 'Nada por mostrar.'));
+}
+$('r_anio').onchange = cargarRes; $('r_mes').onchange = cargarRes; $('r_f').addEventListener('input', pintarRes);
+$('r_xls').onclick = async () => {
+  if (!RES.length) return toast('No hay OT en este periodo.');
+  try {
+    if (!window.XLSX) await cargarScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+    const F = filtrarRes(), aoa = [['OT', 'Fecha inicio', 'Hora inicio', 'Unidad', 'Piloto', 'Reporte de trabajo', 'Fecha fin', 'Hora fin', 'Mecánico', 'Estado']]
+      .concat(F.map(o => [o.ot, fmtF(o.fi), o.hi, o.unidad, o.piloto, o.reporte, fmtF(o.ff), o.hf, mecRes(o), o.estado]));
+    const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new(); ws['!cols'] = [8, 12, 10, 14, 28, 70, 12, 10, 34, 14].map(w => ({ wch: w }));
+    XLSX.utils.book_append_sheet(wb, ws, 'Resumen'); XLSX.writeFile(wb, 'Resumen_OT_' + RES_PERIODO.replace(' ', '_') + '.xlsx');
+  } catch (e) { toast('No se pudo crear el Excel.'); }
+};
 
 /* ───────── Abiertas ───────── */
 function pintarAbiertas() {
