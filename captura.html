@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Captura de Órdenes de Trabajo · Taller TRANSDA</title>
+<style>
+:root{color-scheme:light;--bg:#f5f6f8;--surface:#fff;--ink:#191919;--ink2:#666;--line:#e2e4e8;--grid:#ececef;--s1:#257de0;--s1d:#1757ac;--soft:#eaf3fd;--warn:#b45309;--bad:#b42318;--ok:#1a7f4b}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111214;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#2c2e33;--grid:#25272b;--s1:#338ced;--s1d:#6fb1f5;--soft:#16283b;--warn:#f59e0b;--bad:#f97066;--ok:#47cd89}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Arial,Helvetica,sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+h1{font-size:17px;margin:0}h1 small{display:block;font-weight:400;color:var(--ink2);font-size:12px}
+header nav a,header nav button{font:inherit;font-size:13px;color:var(--s1d);background:none;border:0;cursor:pointer;text-decoration:underline;padding:4px 6px}
+main{max-width:980px;margin:0 auto;padding:14px 12px 60px}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-size:14px;padding:10px 14px;border:0;background:none;color:var(--ink2);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--s1)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 4px}.sub{color:var(--ink2);font-size:12.5px;margin:0 0 10px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
+.f{display:flex;flex-direction:column;gap:3px;min-width:0}.f.w2{grid-column:span 2}.f.full{grid-column:1/-1}
+.f label{font-size:12px;color:var(--ink2)}
+input,select,textarea{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);width:100%;min-width:0}
+textarea{min-height:90px;resize:vertical}input:focus,select:focus,textarea:focus{outline:2px solid var(--s1);outline-offset:-1px}
+.btn{font:inherit;font-weight:700;padding:10px 16px;border:0;border-radius:8px;background:var(--s1);color:#fff;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}.btn.sec{background:var(--soft);color:var(--s1d)}.btn.sm{padding:5px 10px;font-size:13px}.btn.x{background:none;color:var(--bad);padding:4px 8px;font-weight:400;text-decoration:underline}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.msg{padding:9px 12px;border-radius:8px;font-size:13.5px;margin:8px 0;background:var(--soft)}.msg.warn{background:#fdf0dc;color:#7a3e00}.msg.bad{background:#fde7e7;color:#8a1c14}.msg.ok{background:#e1f5ea;color:#145c36}
+@media (prefers-color-scheme:dark){.msg.warn{background:#3a2a0b;color:#f5c26b}.msg.bad{background:#3b1613;color:#fda29b}.msg.ok{background:#0f2e1f;color:#8fe0b3}}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:12px;color:var(--ink2)}td.n,th.n{text-align:right}
+.scroll{overflow:auto;max-height:420px}.tag{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:8px 0 12px}.tile{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.tile b{display:block;font-size:22px}.tile span{font-size:12px;color:var(--ink2)}
+.gate{max-width:340px;margin:12vh auto;text-align:center}.gate input{text-align:center;font-size:24px;letter-spacing:.3em;margin:12px 0}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;display:none;z-index:20;max-width:90vw}
+.bar{height:8px;background:var(--grid);border-radius:4px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--s1);width:0}
+.link{color:var(--s1d);cursor:pointer;text-decoration:underline;background:none;border:0;font:inherit;padding:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="gate" class="gate" hidden>
+  <h1>Captura de OT<small>Taller TRANSDA</small></h1>
+  <p class="sub">Escribe tu PIN para entrar.</p>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="PIN">
+  <label style="font-size:13px;color:var(--ink2)"><input id="rec" type="checkbox" style="width:auto;vertical-align:middle"> Recordar mi PIN en este equipo</label>
+  <p><button class="btn" id="entrar">Entrar</button></p>
+  <div id="gerr" class="msg bad" hidden></div>
+</div>
+
+<div id="app" hidden>
+<header>
+  <h1>Captura de Órdenes de Trabajo<small id="quien"></small></h1>
+  <nav><a href="./">Ver tablero</a><button id="salir">Salir</button></nav>
+</header>
+<main>
+  <div class="tabs" role="tablist" id="tabs"></div>
+
+  <!-- ───────── Registrar OT ───────── -->
+  <section id="t_ot" hidden>
+    <div class="card">
+      <h2>Registrar o actualizar una OT</h2>
+      <p class="sub">Escribe el Nº de OT. Si ya existe se cargan sus datos para actualizarla; si no, se crea una nueva.</p>
+      <div class="row">
+        <div class="f"><label for="o_ot">Nº OT</label><input id="o_ot" type="number" inputmode="numeric" min="1"></div>
+        <div class="f" style="justify-content:flex-end"><button class="btn sec" id="o_buscar">Buscar</button></div>
+      </div>
+      <div id="o_estado" class="msg" hidden></div>
+      <div class="row">
+        <div class="f"><label for="o_est">Estación</label><input id="o_est" list="l_est" autocomplete="off"></div>
+        <div class="f"><label for="o_uni">Unidad</label><input id="o_uni" list="l_uni" autocomplete="off"></div>
+        <div class="f"><label for="o_tipo">Tipo de trabajo</label><select id="o_tipo"></select></div>
+      </div>
+      <div class="row">
+        <div class="f w2"><label for="o_pil">Piloto</label><input id="o_pil" list="l_pil" autocomplete="off"></div>
+        <div class="f w2"><label for="o_m1">Mecánico 1</label><input id="o_m1" list="l_mec" autocomplete="off"></div>
+        <div class="f w2"><label for="o_m2">Mecánico 2</label><input id="o_m2" list="l_mec" autocomplete="off"></div>
+      </div>
+      <div class="row"><div class="f full"><label for="o_rep">Reporte de trabajo (qué se le hizo)</label><textarea id="o_rep"></textarea></div></div>
+      <div class="row">
+        <div class="f"><label for="o_fi">Fecha inicio</label><input id="o_fi" type="date"></div>
+        <div class="f"><label for="o_hi">Hora inicio</label><input id="o_hi" type="time"></div>
+        <div class="f"><label for="o_ff">Fecha fin</label><input id="o_ff" type="date"></div>
+        <div class="f"><label for="o_hf">Hora fin</label><input id="o_hf" type="time"></div>
+      </div>
+      <div class="row">
+        <div class="f"><label for="o_es">Estado</label><select id="o_es"></select></div>
+        <div class="f"><label for="o_sa">Salida</label><select id="o_sa"></select></div>
+        <div class="f w2"><label for="o_obs">Observaciones</label><input id="o_obs"></div>
+      </div>
+      <div id="o_msg" hidden></div>
+      <div class="acts"><button class="btn" id="o_guardar">Guardar OT</button><button class="btn sec" id="o_limpiar">Limpiar</button><button class="btn sec" id="o_irrep" hidden>Agregar repuestos a esta OT</button></div>
+    </div>
+    <div class="card"><h2>Registradas en los últimos 3 días</h2><p class="sub">Toca una para abrirla.</p><div class="scroll" id="o_recientes"></div></div>
+  </section>
+
+  <!-- ───────── Repuestos ───────── -->
+  <section id="t_rep" hidden>
+    <div class="card">
+      <h2>Repuestos utilizados en una OT</h2>
+      <p class="sub">La OT debe estar registrada. El costo total de cada línea es cantidad × costo unitario.</p>
+      <div class="row">
+        <div class="f"><label for="r_ot">Nº OT</label><input id="r_ot" type="number" inputmode="numeric" min="1"></div>
+        <div class="f" style="justify-content:flex-end"><button class="btn sec" id="r_cargar">Cargar</button></div>
+      </div>
+      <div id="r_info" class="msg" hidden></div>
+      <div id="r_form" hidden>
+        <div class="scroll"><table><thead><tr><th>Código</th><th>Descripción</th><th class="n">Cantidad</th><th class="n">Costo unit.</th><th></th></tr></thead><tbody id="r_lineas"></tbody></table></div>
+        <div class="acts" style="margin-top:10px"><button class="btn sec" id="r_mas">+ Agregar línea</button><button class="btn" id="r_guardar">Guardar repuestos</button></div>
+      </div>
+      <div id="r_msg" hidden></div>
+    </div>
+    <div class="card" id="r_prev" hidden><h2>Ya registrados en esta OT</h2><div class="scroll" id="r_prevlist"></div></div>
+    <div class="card">
+      <h2>Importar desde la descarga de bodega</h2>
+      <p class="sub">Abre tu descarga en Excel, copia las filas (con los encabezados) y pégalas aquí. Revisa que las columnas estén bien asignadas y toca Importar.</p>
+      <textarea id="i_txt" placeholder="Pega aquí las filas copiadas de Excel"></textarea>
+      <div id="i_map"></div>
+      <div id="i_msg" hidden></div>
+      <div class="acts" style="margin-top:8px"><button class="btn" id="i_ok" hidden>Importar</button></div>
+    </div>
+  </section>
+
+  <!-- ───────── Cierre del día ───────── -->
+  <section id="t_cie" hidden>
+    <div class="card">
+      <h2>Cierre del día: Excel contra OT físicas</h2>
+      <p class="sub">Anota los números de las OT que te entregaron en físico. Separa con espacio, coma o salto de línea.</p>
+      <div class="row"><div class="f"><label for="c_fecha">Día</label><input id="c_fecha" type="date"></div></div>
+      <div class="row">
+        <div class="f w2"><label for="c_ab">Recibidas con trabajo abierto o en proceso</label><textarea id="c_ab" style="min-height:70px"></textarea></div>
+        <div class="f w2"><label for="c_ce">Recibidas con trabajo terminado (cerradas)</label><textarea id="c_ce" style="min-height:70px"></textarea></div>
+      </div>
+      <div class="acts"><button class="btn" id="c_reg">Registrar recibidas y cuadrar</button><button class="btn sec" id="c_ver">Solo ver el cuadre</button></div>
+      <div id="c_msg" hidden></div>
+    </div>
+    <div id="c_res"></div>
+  </section>
+
+  <!-- ───────── Abiertas ───────── -->
+  <section id="t_abi" hidden>
+    <div class="card">
+      <h2>OT abiertas</h2><p class="sub" id="a_sub"></p>
+      <div class="row"><div class="f"><label for="a_f">Buscar (OT, unidad, tipo, estado)</label><input id="a_f"></div></div>
+      <div class="scroll" style="max-height:560px" id="a_tab"></div>
+    </div>
+  </section>
+
+  <!-- ───────── Cargar datos ───────── -->
+  <section id="t_car" hidden>
+    <div class="card">
+      <h2>Cargar el libro de Excel (una sola vez)</h2>
+      <p class="sub">Elige tu archivo CONTROL_ORDENES_DE_TRABAJO.xlsx. Se leen las OT de la hoja OT y se suben las que aún no están. El archivo no sale de tu equipo; solo se envían las filas a tu hoja de Google.</p>
+      <p><input type="file" id="x_file" accept=".xlsx"></p>
+      <div id="x_msg" hidden></div><div class="bar" id="x_bar" hidden><i></i></div>
+      <div class="acts"><button class="btn" id="x_ok" hidden>Subir OT</button></div>
+      <p class="sub" id="x_hoja"></p>
+    </div>
+  </section>
+</main>
+</div>
+
+<datalist id="l_est"></datalist><datalist id="l_uni"></datalist><datalist id="l_pil"></datalist><datalist id="l_mec"></datalist>
+<div id="toast" role="status"></div>
+
+<script>
+/* URL de la aplicación web de Apps Script (termina en /exec) */
+const API_URL = "https://script.google.com/macros/s/AKfycbzidXNiY79btdnniZBrz42rVfpFXcEBzSosGYgTzSgSoW4phNv0s61iHe26M-LxNrbS-w/exec";
+const ESTADOS = ['En Reparacion', 'Stand-By', 'Finalizado'], SALIDAS = ['Salio', 'No Salio'], TIPOS = ['Mecanica', 'Electromecanica', 'Soldadura', 'Llantera', 'Pintura'];
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in (attrs || {})) { if (k === 'class') e.className = attrs[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]); else if (attrs[k] !== false && attrs[k] != null) e.setAttribute(k, attrs[k]); }
+  kids.flat().forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); });
+  return e;
+}
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3500); }
+function msg(id, tipo, texto) { const el = $(id); el.className = 'msg ' + (tipo || ''); el.replaceChildren(...[].concat(texto)); el.hidden = !texto; }
+function fmtF(f) { if (!f) return ''; const p = f.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+function money(n) { return 'Q ' + (Number(n) || 0).toLocaleString('es-GT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+let S = { pin: null, user: null };
+async function api(accion, datos) {
+  let r;
+  try {
+    r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ accion, pin: S.pin }, datos || {})) });
+    r = await r.json();
+  } catch (e) { throw { codigo: 'RED', mensaje: 'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.' }; }
+  if (!r.ok) {
+    if (['PIN_INVALIDO', 'PIN_REQUERIDO', 'PIN_BLOQUEADO'].includes(r.codigo)) { store('pin', null); mostrarGate(r.mensaje); }
+    throw r;
+  }
+  return r;
+}
+
+/* ───────── Entrada con PIN ───────── */
+function mostrarGate(error) { $('app').hidden = true; $('gate').hidden = false; $('gerr').hidden = !error; $('gerr').textContent = error || ''; $('pin').value = ''; $('pin').focus(); }
+async function entrar(pin, recordar) {
+  S.pin = pin;
+  const r = await api('inicio');
+  S.d = r; S.user = r.usuario;
+  if (recordar) store('pin', pin);
+  $('gate').hidden = true; $('app').hidden = false;
+  $('quien').textContent = 'Sesión: ' + r.usuario.nombre;
+  armar(); armarSelects(); pintarListas(); pintarRecientes(); pintarAbiertas(); irA(S.tab || 'ot');
+}
+$('entrar').onclick = async () => {
+  const b = $('entrar'); b.disabled = true;
+  try { await entrar($('pin').value.trim(), $('rec').checked); } catch (e) { if (!$('gate').hidden) { $('gerr').hidden = false; $('gerr').textContent = e.mensaje || 'No se pudo entrar.'; } }
+  b.disabled = false;
+};
+$('pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('entrar').click(); });
+$('salir').onclick = () => { store('pin', null); S = { pin: null }; mostrarGate(); };
+
+/* ───────── Pestañas ───────── */
+const TABS = [['ot', 'Registrar OT'], ['rep', 'Repuestos'], ['cie', 'Cierre del día'], ['abi', 'Abiertas'], ['car', 'Cargar datos']];
+function armar() {
+  const admin = S.user.rol === 'admin';
+  $('tabs').replaceChildren(...TABS.filter(t => t[0] !== 'car' || admin).map(t => h('button', { role: 'tab', 'data-t': t[0], onclick: () => irA(t[0]) }, t[1])));
+  $('x_hoja').replaceChildren(S.d.hojaUrl ? h('span', null, 'Base de datos en Google Sheets: ', h('a', { href: S.d.hojaUrl, target: '_blank', rel: 'noopener' }, 'abrir hoja'), ' · OT guardadas: ' + S.d.total) : '');
+}
+function irA(t) {
+  S.tab = t;
+  TABS.forEach(x => { const s = $('t_' + x[0]); if (s) s.hidden = x[0] !== t; });
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+  if (t === 'cie' && !$('c_res').children.length) { if (!$('c_fecha').value) $('c_fecha').value = S.d.hoy; cuadre(false); }
+  window.scrollTo(0, 0);
+}
+function pintarListas() {
+  const L = S.d.listas, fill = (id, a) => $(id).replaceChildren(...a.slice(0, 400).map(v => h('option', { value: v })));
+  fill('l_est', L.estaciones); fill('l_uni', L.unidades); fill('l_pil', L.pilotos); fill('l_mec', L.mecanicos);
+}
+function armarSelects() {
+  const op = (a, vacio) => [h('option', { value: '' }, vacio)].concat(a.map(v => h('option', { value: v }, v)));
+  $('o_tipo').replaceChildren(...op(TIPOS, '— elegir —')); $('o_es').replaceChildren(...op(ESTADOS, '— elegir —')); $('o_sa').replaceChildren(...op(SALIDAS, '—'));
+}
+
+/* ───────── Registrar OT ───────── */
+const CAMPOS = { estacion: 'o_est', unidad: 'o_uni', piloto: 'o_pil', mec1: 'o_m1', mec2: 'o_m2', tipo: 'o_tipo', reporte: 'o_rep', fi: 'o_fi', hi: 'o_hi', ff: 'o_ff', hf: 'o_hf', estado: 'o_es', salida: 'o_sa', obs: 'o_obs' };
+function limpiarOT(conservarNum) {
+  Object.values(CAMPOS).forEach(id => $(id).value = '');
+  if (!conservarNum) $('o_ot').value = '';
+  msg('o_estado', '', ''); msg('o_msg', '', ''); $('o_irrep').hidden = true; S.existe = false;
+}
+function llenarOT(o) { Object.entries(CAMPOS).forEach(([k, id]) => $(id).value = o[k] || ''); }
+function ahoraHM() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+async function buscarOT(num, opciones) {
+  opciones = opciones || {};
+  const n = parseInt(num, 10);
+  if (!n) { msg('o_estado', 'warn', 'Escribe el Nº de OT.'); return; }
+  $('o_ot').value = n; msg('o_msg', '', '');
+  try {
+    const r = await api('buscar', { ot: n });
+    if (r.ot) {
+      limpiarOT(true); llenarOT(r.ot); S.existe = true;
+      msg('o_estado', '', 'OT existente: estás actualizándola. Unidad ' + (r.ot.unidad || '—') + ', estado actual ' + (r.ot.estado || '—') + '. Revisa el pendiente que viene del papel y guarda.');
+      $('o_irrep').hidden = false;
+      if (opciones.cerrada) { $('o_es').value = 'Finalizado'; if (!$('o_ff').value) { $('o_ff').value = S.d.hoy; $('o_hf').value = ahoraHM(); } msg('o_estado', 'warn', 'Esta OT viene cerrada en el papel físico: confirma fecha y hora de fin y guarda.'); }
+    } else {
+      limpiarOT(true); S.existe = false;
+      $('o_fi').value = opciones.fecha || S.d.hoy; $('o_hi').value = '';
+      msg('o_estado', 'ok', 'OT nueva: llena los datos del papel.' + (n > S.d.ultimaOT + 50 && S.d.ultimaOT ? ' Ojo: la última OT registrada es la ' + S.d.ultimaOT + '. Verifica el número.' : ''));
+      if (opciones.cerrada) { $('o_es').value = 'Finalizado'; $('o_ff').value = S.d.hoy; }
+    }
+  } catch (e) { msg('o_estado', 'bad', e.mensaje); }
+}
+$('o_buscar').onclick = () => buscarOT($('o_ot').value);
+$('o_ot').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); buscarOT($('o_ot').value); } });
+$('o_limpiar').onclick = () => limpiarOT();
+$('o_es').onchange = () => { if ($('o_es').value === 'Finalizado') { if (!$('o_ff').value) $('o_ff').value = S.d.hoy; if (!$('o_hf').value) $('o_hf').value = ahoraHM(); if (!$('o_sa').value) $('o_sa').value = 'Salio'; } };
+$('o_irrep').onclick = () => { $('r_ot').value = $('o_ot').value; irA('rep'); cargarRep(); };
+$('o_guardar').onclick = async () => {
+  const o = { ot: $('o_ot').value };
+  Object.entries(CAMPOS).forEach(([k, id]) => o[k] = $(id).value);
+  if (!parseInt(o.ot, 10)) { msg('o_msg', 'bad', 'Falta el Nº de OT.'); return; }
+  const b = $('o_guardar'); b.disabled = true;
+  try {
+    const r = await api('guardarOT', { ot: o });
+    msg('o_msg', r.avisos.length ? 'warn' : 'ok', (r.creada ? 'OT ' + o.ot + ' creada.' : 'OT ' + o.ot + ' actualizada.') + (r.avisos.length ? ' Aviso: ' + r.avisos.join(' ') : ''));
+    toast('OT ' + o.ot + ' guardada'); $('o_irrep').hidden = false; S.existe = true;
+    refrescar();
+  } catch (e) { msg('o_msg', 'bad', e.mensaje); }
+  b.disabled = false;
+};
+async function refrescar() { try { const r = await api('inicio'); S.d = r; pintarListas(); pintarRecientes(); pintarAbiertas(); } catch (e) { } }
+function tabla(filas, cols, alAbrir) {
+  if (!filas.length) return h('p', { class: 'sub' }, 'Nada por mostrar.');
+  return h('table', null, h('thead', null, h('tr', null, cols.map(c => h('th', { class: c.n ? 'n' : '' }, c.t)), h('th'))),
+    h('tbody', null, filas.map(f => h('tr', { style: 'cursor:pointer', onclick: () => alAbrir(f) }, cols.map(c => h('td', { class: c.n ? 'n' : '' }, c.f(f))), h('td', null, h('button', { class: 'btn sec sm', onclick: e => { e.stopPropagation(); alAbrir(f); } }, 'Abrir'))))));
+}
+function pintarRecientes() {
+  $('o_recientes').replaceChildren(tabla(S.d.recientes, [{ t: 'OT', f: f => f.ot }, { t: 'Unidad', f: f => f.unidad || '—' }, { t: 'Estado', f: f => f.estado }, { t: 'Inicio', f: f => fmtF(f.fi) }], f => { irA('ot'); buscarOT(f.ot); }));
+}
+
+/* ───────── Repuestos ───────── */
+function lineaRep(v) {
+  v = v || {};
+  const i = (k, tipo, val, extra) => h('input', Object.assign({ 'data-k': k, type: tipo, value: val || '', 'aria-label': k }, extra || {}));
+  return h('tr', null, h('td', null, i('codigo', 'text', v.codigo, { autocomplete: 'off' })), h('td', null, i('descripcion', 'text', v.descripcion)),
+    h('td', null, i('cantidad', 'number', v.cantidad || 1, { step: 'any', min: '0', inputmode: 'decimal', style: 'width:90px;text-align:right' })),
+    h('td', null, i('costo', 'number', v.costo, { step: 'any', min: '0', inputmode: 'decimal', style: 'width:110px;text-align:right' })),
+    h('td', null, h('button', { class: 'btn x', onclick: e => e.target.closest('tr').remove() }, 'Quitar')));
+}
+async function cargarRep(conservarMsg) {
+  const n = parseInt($('r_ot').value, 10);
+  if (!n) { msg('r_info', 'warn', 'Escribe el Nº de OT.'); return; }
+  if (conservarMsg !== true) msg('r_msg', '', '');
+  try {
+    const r = await api('buscar', { ot: n });
+    $('r_form').hidden = false; $('r_lineas').replaceChildren(lineaRep());
+    if (!r.ot) msg('r_info', 'warn', ['La OT ' + n + ' todavía no está registrada. Puedes guardar los repuestos, pero conviene ', h('button', { class: 'link', onclick: () => { irA('ot'); buscarOT(n); } }, 'registrar la OT primero'), '.']);
+    else msg('r_info', '', 'OT ' + n + ' · unidad ' + (r.ot.unidad || '—') + ' · ' + (r.ot.tipo || 'sin tipo') + ' · ' + (r.ot.estado || 'sin estado'));
+    pintarRepPrev(n, r.repuestos);
+  } catch (e) { msg('r_info', 'bad', e.mensaje); }
+}
+function pintarRepPrev(n, reps) {
+  $('r_prev').hidden = !reps.length;
+  const tot = reps.reduce((a, r) => a + r.cantidad * r.costo, 0);
+  $('r_prevlist').replaceChildren(h('table', null, h('thead', null, h('tr', null, ['Fecha', 'Código', 'Descripción', 'Cant.', 'Costo unit.', 'Total', ''].map((t, i) => h('th', { class: i > 2 && i < 6 ? 'n' : '' }, t)))),
+    h('tbody', null, reps.map(r => h('tr', null, h('td', null, fmtF(r.fecha)), h('td', null, r.codigo), h('td', null, r.descripcion), h('td', { class: 'n' }, r.cantidad), h('td', { class: 'n' }, money(r.costo)), h('td', { class: 'n' }, money(r.cantidad * r.costo)),
+      h('td', null, h('button', { class: 'btn x', onclick: async () => { if (!confirm('¿Quitar ' + r.codigo + ' de la OT ' + n + '?')) return; try { await api('borrarRepuesto', { fila: r.fila, ot: n }); toast('Quitado'); cargarRep(); } catch (e) { msg('r_msg', 'bad', e.mensaje); } } }, 'Quitar'))))),
+    h('tfoot', null, h('tr', null, h('td', { colspan: 5 }, h('b', null, 'Total de la OT')), h('td', { class: 'n' }, h('b', null, money(tot))), h('td')))));
+}
+$('r_cargar').onclick = () => cargarRep();
+$('r_ot').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cargarRep(); } });
+$('r_mas').onclick = () => $('r_lineas').append(lineaRep());
+$('r_guardar').onclick = async () => {
+  const n = parseInt($('r_ot').value, 10), lineas = [];
+  $('r_lineas').querySelectorAll('tr').forEach(tr => {
+    const o = {}; tr.querySelectorAll('input').forEach(i => o[i.dataset.k] = i.value);
+    if (o.codigo.trim() || o.descripcion.trim() || o.costo) lineas.push(o);
+  });
+  if (!lineas.length) { msg('r_msg', 'warn', 'Escribe al menos un repuesto.'); return; }
+  const b = $('r_guardar'); b.disabled = true;
+  try { const r = await api('guardarRepuestos', { ot: n, lineas }); toast(r.guardadas + ' repuesto(s) guardados'); msg('r_msg', 'ok', r.guardadas + ' línea(s) guardadas en la OT ' + n + '.'); cargarRep(true); }
+  catch (e) { msg('r_msg', 'bad', e.mensaje); }
+  b.disabled = false;
+};
+/* Importación pegando filas de Excel */
+const CAMPOS_IMP = [['fecha', 'Fecha', /fecha/i], ['ot', 'Nº OT', /(^|\W)(ot|orden)/i], ['codigo', 'Código', /c[oó]d|^art|^item/i], ['descripcion', 'Descripción', /descrip|nombre|art[ií]culo/i], ['cantidad', 'Cantidad', /cant/i], ['costo', 'Costo unitario', /costo|precio|valor|p\.?\s?unit/i]];
+let IMP = null;
+function parsearTSV(t) { return t.replace(/\r/g, '').split('\n').filter(l => l.trim()).map(l => l.split('\t').map(c => c.trim())); }
+function numero(s) { s = String(s == null ? '' : s).replace(/[Qq$\s]/g, ''); if (/,\d{1,2}$/.test(s) && !/\./.test(s)) s = s.replace(',', '.'); else s = s.replace(/,/g, ''); const n = parseFloat(s); return isNaN(n) ? 0 : n; }
+function fechaImp(s) { s = String(s || '').trim(); let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s); if (m) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0'); m = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/.exec(s); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : ''; }
+$('i_txt').addEventListener('input', () => {
+  const f = parsearTSV($('i_txt').value); msg('i_msg', '', ''); $('i_ok').hidden = true; $('i_map').replaceChildren();
+  if (f.length < 2) { IMP = null; return; }
+  const enc = f[0], tieneEnc = enc.some(c => isNaN(numero(c)) || c === '') && enc.some(c => /[a-zA-ZáéíóúÁÉÍÓÚ]/.test(c));
+  const cab = tieneEnc ? enc : enc.map((_, i) => 'Columna ' + (i + 1)), filas = tieneEnc ? f.slice(1) : f;
+  const sel = {};
+  CAMPOS_IMP.forEach(([k, , re], i) => { let j = tieneEnc ? cab.findIndex((c, ix) => re.test(c) && !Object.values(sel).includes(ix)) : (cab.length >= 6 ? i : -1); sel[k] = j; });
+  IMP = { cab, filas, sel };
+  const sels = CAMPOS_IMP.map(([k, et]) => h('div', { class: 'f' }, h('label', null, et), h('select', { 'data-k': k, onchange: e => { IMP.sel[k] = parseInt(e.target.value, 10); resumenImp(); } }, h('option', { value: -1 }, '— no viene —'), cab.map((c, j) => h('option', { value: j, selected: sel[k] === j }, c || ('Columna ' + (j + 1)))))));
+  $('i_map').replaceChildren(h('div', { class: 'row', style: 'margin-top:10px' }, sels), h('div', { id: 'i_prev', class: 'scroll', style: 'max-height:200px' })); resumenImp();
+});
+function lineasImp() {
+  const s = IMP.sel, g = (r, k) => s[k] >= 0 ? r[s[k]] : '';
+  return IMP.filas.map(r => ({ fecha: fechaImp(g(r, 'fecha')), ot: parseInt(String(g(r, 'ot')).replace(/\D/g, ''), 10) || 0, codigo: g(r, 'codigo'), descripcion: g(r, 'descripcion'), cantidad: numero(g(r, 'cantidad')), costo: numero(g(r, 'costo')) }))
+    .filter(l => l.ot && l.codigo && l.cantidad > 0);
+}
+function resumenImp() {
+  if (!IMP) return;
+  if (IMP.sel.ot < 0 || IMP.sel.codigo < 0 || IMP.sel.cantidad < 0) { msg('i_msg', 'warn', 'Asigna al menos las columnas Nº OT, Código y Cantidad.'); $('i_ok').hidden = true; $('i_prev').replaceChildren(); return; }
+  const L = lineasImp(), tot = L.reduce((a, l) => a + l.cantidad * l.costo, 0);
+  msg('i_msg', L.length ? 'ok' : 'warn', L.length ? L.length + ' línea(s) listas para importar · ' + new Set(L.map(l => l.ot)).size + ' OT · total ' + money(tot) : 'No se encontró ninguna línea válida (necesita OT, código y cantidad mayor que cero).');
+  $('i_ok').hidden = !L.length;
+  $('i_prev').replaceChildren(h('table', null, h('thead', null, h('tr', null, ['Fecha', 'OT', 'Código', 'Descripción', 'Cant.', 'Costo'].map(t => h('th', null, t)))), h('tbody', null, L.slice(0, 6).map(l => h('tr', null, h('td', null, fmtF(l.fecha) || 'hoy'), h('td', null, l.ot), h('td', null, l.codigo), h('td', null, l.descripcion), h('td', null, l.cantidad), h('td', null, money(l.costo)))))));
+}
+$('i_ok').onclick = async () => {
+  const L = lineasImp(); if (!L.length) return;
+  if (L.length > 1200 && !confirm('Son ' + L.length + ' líneas. ¿Importar todas?')) return;
+  $('i_ok').disabled = true; let g = 0, sin = new Set();
+  try {
+    for (let i = 0; i < L.length; i += 300) { const r = await api('importarRepuestos', { lineas: L.slice(i, i + 300) }); g += r.guardadas; r.otSinRegistro.forEach(x => sin.add(x)); msg('i_msg', '', 'Importando… ' + g + ' de ' + L.length); }
+    msg('i_msg', sin.size ? 'warn' : 'ok', g + ' línea(s) importadas.' + (sin.size ? ' Estas OT aún no están registradas: ' + [...sin].slice(0, 20).join(', ') + (sin.size > 20 ? '…' : '') + '. Regístralas para que cuenten en el tablero.' : ''));
+    $('i_txt').value = ''; $('i_map').replaceChildren(); $('i_ok').hidden = true; IMP = null;
+  } catch (e) { msg('i_msg', 'bad', (g ? g + ' líneas ya se importaron antes del error. ' : '') + e.mensaje); }
+  $('i_ok').disabled = false;
+};
+
+/* ───────── Cierre del día ───────── */
+function numeros(t) { return [...new Set((t.match(/\d+/g) || []).map(Number).filter(n => n > 0))]; }
+async function cuadre(registrar) {
+  const fecha = $('c_fecha').value || S.d.hoy;
+  const ab = numeros($('c_ab').value), ce = numeros($('c_ce').value).filter(n => true);
+  msg('c_msg', '', '');
+  try {
+    let r;
+    if (registrar) {
+      const items = ab.filter(n => !ce.includes(n)).map(ot => ({ ot, cerrada: false })).concat(ce.map(ot => ({ ot, cerrada: true })));
+      if (!items.length) { msg('c_msg', 'warn', 'Escribe al menos un número de OT.'); return; }
+      r = await api('guardarFisicos', { fecha, items }); $('c_ab').value = ''; $('c_ce').value = ''; toast(items.length + ' OT física(s) registradas');
+    } else r = await api('cierre', { fecha });
+    pintarCuadre(r);
+  } catch (e) { msg('c_msg', 'bad', e.mensaje); }
+}
+$('c_reg').onclick = async () => { $('c_reg').disabled = true; await cuadre(true); $('c_reg').disabled = false; };
+$('c_ver').onclick = () => cuadre(false);
+$('c_fecha').onchange = () => cuadre(false);
+function pintarCuadre(r) {
+  const falta = r.fisicos.filter(x => x.resultado === 'FALTA INGRESAR'), act = r.fisicos.filter(x => x.resultado === 'ACTUALIZAR ESTADO'), ok = r.fisicos.filter(x => x.resultado === 'OK');
+  const tile = (n, t) => h('div', { class: 'tile' }, h('b', null, n), h('span', null, t));
+  const quitar = x => h('button', { class: 'btn x', onclick: async () => { try { pintarCuadre(await api('quitarFisico', { fecha: r.fecha, ot: x.ot })); } catch (e) { msg('c_msg', 'bad', e.mensaje); } } }, 'Quitar');
+  const bloque = (titulo, sub, tabla, tipo) => h('div', { class: 'card' }, h('h2', null, titulo), h('p', { class: 'sub' }, sub), tabla);
+  const t1 = falta.length ? h('table', null, h('thead', null, h('tr', null, h('th', null, 'OT'), h('th', null, 'Papel'), h('th'))), h('tbody', null, falta.map(x => h('tr', null, h('td', null, h('b', null, x.ot)), h('td', null, x.cerrada ? 'Cerrada' : 'Abierta'),
+    h('td', null, h('button', { class: 'btn sm', onclick: () => { irA('ot'); buscarOT(x.ot, { fecha: r.fecha, cerrada: x.cerrada }); } }, 'Registrar'), ' ', quitar(x)))))) : h('p', { class: 'sub' }, 'Ninguna: todas las OT físicas están en el registro.');
+  const t2 = act.length ? h('table', null, h('thead', null, h('tr', null, h('th', null, 'OT'), h('th', null, 'Unidad'), h('th', null, 'Estado en registro'), h('th'))), h('tbody', null, act.map(x => h('tr', null, h('td', null, h('b', null, x.ot)), h('td', null, x.unidad || '—'), h('td', null, x.estado),
+    h('td', null, h('button', { class: 'btn sm', onclick: () => { irA('ot'); buscarOT(x.ot, { cerrada: true }); } }, 'Actualizar'), ' ', quitar(x)))))) : h('p', { class: 'sub' }, 'Ninguna.');
+  const t3 = r.sinFisico.length ? h('table', null, h('thead', null, h('tr', null, ['OT', 'Unidad', 'Tipo', 'Estado'].map(t => h('th', null, t)), h('th'))), h('tbody', null, r.sinFisico.map(x => h('tr', null, h('td', null, h('b', null, x.ot)), h('td', null, x.unidad || '—'), h('td', null, x.tipo || '—'), h('td', null, x.estado || '—'), h('td', null, h('button', { class: 'btn sec sm', onclick: () => { irA('ot'); buscarOT(x.ot); } }, 'Abrir')))))) : h('p', { class: 'sub' }, 'Ninguna.');
+  $('c_res').replaceChildren(
+    h('div', { class: 'card' }, h('h2', null, 'Cuadre del ' + fmtF(r.fecha)), h('div', { class: 'tiles' }, tile(r.iniciadasExcel, 'OT iniciadas en el registro'), tile(r.fisicos.length, 'OT físicas recibidas'), tile(falta.length, 'Falta ingresar'), tile(act.length, 'Actualizar estado'), tile(r.sinFisico.length, 'Sin papel físico'))),
+    bloque('Falta ingresar al registro', 'Vienen en papel pero no están en el registro.', t1),
+    bloque('Actualizar estado', 'El papel dice cerrada pero el registro la tiene abierta.', t2),
+    bloque('En el registro sin papel físico', 'Se iniciaron ese día y aún no te entregan el papel.', t3),
+    ok.length ? h('div', { class: 'card' }, h('h2', null, 'Cuadradas (' + ok.length + ')'), h('p', { class: 'sub' }, ok.map(x => x.ot).join(', '))) : '');
+}
+
+/* ───────── Abiertas ───────── */
+function pintarAbiertas() {
+  const q = $('a_f').value.trim().toLowerCase(), A = S.d.abiertas.filter(o => !q || [o.ot, o.unidad, o.tipo, o.estado].join(' ').toLowerCase().includes(q));
+  $('a_sub').textContent = S.d.abiertas.length + ' OT abiertas con menos de un año. Alerta: más de ' + S.d.cfg.alerta_dias + ' días.';
+  $('a_tab').replaceChildren(tabla(A, [{ t: 'OT', f: f => f.ot }, { t: 'Unidad', f: f => f.unidad || '—' }, { t: 'Tipo', f: f => f.tipo || '—' }, { t: 'Estado', f: f => f.estado }, { t: 'Inicio', f: f => fmtF(f.fi) }, { t: 'Días', n: true, f: f => f.dias }, { t: 'Repuestos', n: true, f: f => f.lineas || '−' }], f => { irA('ot'); buscarOT(f.ot); }));
+}
+$('a_f').addEventListener('input', pintarAbiertas);
+
+/* ───────── Cargar libro de Excel (admin) ───────── */
+let XL = null;
+function cargarScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('No se pudo cargar el lector de Excel.')); document.head.append(s); }); }
+function serialFecha(v) { if (typeof v === 'number') { const d = new Date(Math.round((v - 25569) * 86400000)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); } return fechaImp(v); }
+function serialHora(v) { if (typeof v === 'number') { const m = Math.round((v % 1) * 1440); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); } const m = /^(\d{1,2}):(\d{2})/.exec(String(v || '')); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; }
+$('x_file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  msg('x_msg', '', 'Leyendo el archivo… puede tardar unos segundos.'); $('x_ok').hidden = true;
+  try {
+    if (!window.XLSX) await cargarScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', sheets: 'OT' });
+    const ws = wb.Sheets['OT']; if (!ws) throw new Error('El archivo no tiene una hoja llamada OT.');
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, range: 3, defval: '' });
+    const hd = rows[0] || []; if (String(hd[0]).indexOf('OT') < 0 || String(hd[8]).indexOf('Fecha inicio') < 0) throw new Error('No reconozco las columnas de la hoja OT. ¿Es el libro CONTROL_ORDENES_DE_TRABAJO?');
+    const t = v => v === '' || v == null ? '' : String(v).trim();
+    XL = rows.slice(1).filter(r => Number(r[0]) > 0).map(r => ({ ot: Number(r[0]), estacion: t(r[1]), unidad: t(r[2]), piloto: t(r[3]), mec1: t(r[4]), mec2: t(r[5]), tipo: t(r[6]), reporte: t(r[7]), fi: serialFecha(r[8]), hi: serialHora(r[9]), ff: serialFecha(r[10]), hf: serialHora(r[11]), estado: t(r[12]), salida: t(r[13]), obs: t(r[14]) }));
+    const uno = new Map(); XL.forEach(o => { const k = o.ot + '|' + o.fi + '|' + o.unidad.toUpperCase(), a = uno.get(k); if (!a || (o.estado === 'Finalizado' && a.estado !== 'Finalizado')) uno.set(k, o); }); XL = [...uno.values()];
+    const ya = new Set((await api('otClaves')).claves); XL = XL.filter(o => !ya.has(o.ot + '|' + o.fi + '|' + o.unidad.toUpperCase()));
+    msg('x_msg', XL.length ? 'ok' : 'warn', XL.length ? XL.length.toLocaleString('es-GT') + ' OT del libro aún no están en la base. Toca Subir OT.' : 'Todas las OT del libro ya están en la base.'); $('x_ok').hidden = !XL.length;
+  } catch (er) { msg('x_msg', 'bad', er.mensaje || er.message); }
+};
+$('x_ok').onclick = async () => {
+  if (!XL || !XL.length) return; $('x_ok').disabled = true; $('x_bar').hidden = false; const bar = $('x_bar').firstChild; let n = 0;
+  try {
+    for (let i = 0; i < XL.length; i += 500) { await api('importarOT', { filas: XL.slice(i, i + 500) }); n = Math.min(XL.length, i + 500); bar.style.width = (100 * n / XL.length) + '%'; msg('x_msg', '', 'Subiendo… ' + n.toLocaleString('es-GT') + ' de ' + XL.length.toLocaleString('es-GT')); }
+    msg('x_msg', 'ok', 'Listo: ' + XL.length.toLocaleString('es-GT') + ' OT subidas. El tablero ya muestra los datos de la base.'); XL = null; $('x_ok').hidden = true; refrescar();
+  } catch (e) { msg('x_msg', 'bad', 'Se subieron ' + n + ' antes del error: ' + (e.mensaje || e) + '. Vuelve a elegir el archivo y sube las que faltan.'); }
+  $('x_ok').disabled = false;
+};
+
+/* ───────── Arranque ───────── */
+(async () => {
+  const pin = store('pin');
+  if (pin) { try { await entrar(pin, true); return; } catch (e) { } }
+  mostrarGate();
+})();
+</script>
+</body>
+</html>
