@@ -512,7 +512,7 @@ function serialHora(v) { if (typeof v === 'number') { const m = Math.round((v % 
 const norm = v => String(v == null ? '' : v).trim().toLowerCase();
 function leerIndicadores(rows) {
   const hd = rows[0].map(norm), ix = n => hd.indexOf(norm(n)), c = {};
-  ['ESTACION', 'Orden de Trabajo', 'MECANICO 01', 'MECANICO 02', 'UNIDAD.', 'Piloto', 'Reporte Trabajo', 'Fecha Inicio', 'Hora Inicio', 'Fecha Fin', 'Hora Fin', 'SALIDA', 'TIPO', 'ESTADO1', 'Observaciones'].forEach(n => { c[n] = ix(n); if (c[n] < 0) throw new Error('A la hoja Actualizado le falta la columna ' + n + '.'); });
+  ['ESTACION', 'Orden de Trabajo', 'MECANICO 01', 'MECANICO 02', 'UNIDAD.', 'Piloto', 'Reporte Trabajo', 'Fecha Inicio', 'Hora Inicio', 'Fecha Fin', 'Hora Fin', 'SALIDA', 'TIPO', 'ESTADO1', 'Observaciones'].forEach(n => { c[n] = ix(n); if (c[n] < 0) throw new Error('Al Excel le falta la columna ' + n + '. Usa el archivo de indicadores con las columnas de siempre.'); });
   const t = v => v === '' || v == null ? '' : String(v).trim();
   const fh = (hv, fv) => typeof hv === 'number' && hv >= 1 ? [serialFecha(hv), serialHora(hv)] : [serialFecha(fv), serialHora(hv)];
   const L = []; let sinFecha = 0;
@@ -541,11 +541,13 @@ $('x_file').onchange = async e => {
   msg('x_msg', '', 'Leyendo el archivo… puede tardar unos segundos.'); $('x_ok').hidden = true; XL = null;
   try {
     if (!window.XLSX) await cargarScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
-    const wb = XLSX.read(await buf, { type: 'array', sheets: ['Actualizado', 'OT'] });
-    let r;
-    if (wb.Sheets['Actualizado']) r = leerIndicadores(XLSX.utils.sheet_to_json(wb.Sheets['Actualizado'], { header: 1, raw: true, defval: '' }));
-    else if (wb.Sheets['OT']) r = leerControl(XLSX.utils.sheet_to_json(wb.Sheets['OT'], { header: 1, raw: true, range: 3, defval: '' }));
-    else throw new Error('No encuentro la hoja Actualizado. Elige el archivo INDICADORES_TRANSDA_ACTUALIZADO.xlsx.');
+    /* Acepta la hoja Actualizado, la hoja OT o, si el libro trae otro nombre (p. ej. Hoja1), la primera hoja con las columnas del Excel de indicadores. */
+    const datos = await buf, nombres = XLSX.read(datos, { type: 'array', bookSheets: true }).SheetNames;
+    const hoja = nombres.includes('Actualizado') ? 'Actualizado' : nombres.includes('OT') ? 'OT' : nombres[0];
+    if (!hoja) throw new Error('El archivo no tiene hojas.');
+    const wb = XLSX.read(datos, { type: 'array', sheets: [hoja] });
+    const r = hoja === 'OT' ? leerControl(XLSX.utils.sheet_to_json(wb.Sheets[hoja], { header: 1, raw: true, range: 3, defval: '' }))
+      : leerIndicadores(XLSX.utils.sheet_to_json(wb.Sheets[hoja], { header: 1, raw: true, defval: '' }));
     const ya = new Map((await api('otClaves')).claves.map(k => k.endsWith('#F') ? [k.slice(0, -2), true] : [k, false]));
     let nuevas = 0, cambian = 0;
     XL = r.filas.filter(o => { const k = o.ot + '|' + o.fi + '|' + o.unidad; if (!ya.has(k)) { nuevas++; return true; } if (!ya.get(k) && o.estado === 'Finalizado') { cambian++; return true; } return false; });
