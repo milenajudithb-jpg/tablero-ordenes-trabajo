@@ -81,7 +81,7 @@ document.addEventListener('touchstart',e=>{const t=e.target.closest('[data-tip]'
 
 let D,MES;
 const API_URL="https://script.google.com/macros/s/AKfycbzidXNiY79btdnniZBrz42rVfpFXcEBzSosGYgTzSgSoW4phNv0s61iHe26M-LxNrbS-w/exec";
-(API_URL.indexOf('http')===0?fetch(API_URL+'?accion=datos&t='+Date.now()).then(r=>r.json()).then(r=>{if(!r.ok)throw 0;return r.datos}):Promise.reject()).catch(()=>fetch('data.json?'+Date.now()).then(r=>r.json())).then(d=>{D=d;init()}).catch(()=>{document.body.insertAdjacentHTML('afterbegin','<p style="padding:20px">No se pudo cargar data.json</p>')});
+(API_URL.indexOf('http')===0?fetch(API_URL+'?accion=datos&t='+Date.now()).then(r=>r.json()).then(r=>{if(!r.ok||!Object.keys((r.datos&&r.datos.meses)||{}).length)throw 0;return r.datos}):Promise.reject()).catch(()=>fetch('data.json?'+Date.now()).then(r=>r.json())).then(d=>{D=d;init()}).catch(()=>{document.body.insertAdjacentHTML('afterbegin','<p style="padding:20px">No se pudieron cargar los datos</p>')});
 
 function init(){
   const keys=Object.keys(D.meses).sort();
