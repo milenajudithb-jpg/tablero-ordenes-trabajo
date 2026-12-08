@@ -29,7 +29,7 @@ textarea{min-height:90px;resize:vertical}input:focus,select:focus,textarea:focus
 .msg{padding:9px 12px;border-radius:8px;font-size:13.5px;margin:8px 0;background:var(--soft)}.msg.warn{background:#fdf0dc;color:#7a3e00}.msg.bad{background:#fde7e7;color:#8a1c14}.msg.ok{background:#e1f5ea;color:#145c36}
 @media (prefers-color-scheme:dark){.msg.warn{background:#3a2a0b;color:#f5c26b}.msg.bad{background:#3b1613;color:#fda29b}.msg.ok{background:#0f2e1f;color:#8fe0b3}}
 table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:12px;color:var(--ink2)}td.n,th.n{text-align:right}
-.scroll{overflow:auto;max-height:420px}.tag{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.scroll{overflow:auto;max-height:420px}#r_tab thead th{position:sticky;top:0;background:var(--surface);z-index:1}.tag{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:8px 0 12px}.tile{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.tile b{display:block;font-size:22px}.tile span{font-size:12px;color:var(--ink2)}
 .gate{max-width:340px;margin:12vh auto;text-align:center}.gate input{text-align:center;font-size:24px;letter-spacing:.3em;margin:12px 0}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;display:none;z-index:20;max-width:90vw}
@@ -144,10 +144,11 @@ table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:7px 8px
       <div class="row">
         <div class="f"><label for="r_anio">Año</label><select id="r_anio"></select></div>
         <div class="f"><label for="r_mes">Mes</label><select id="r_mes"></select></div>
+        <div class="f"><label for="r_est">Estado</label><select id="r_est"></select></div>
         <div class="f w2"><label for="r_f">Buscar (OT, unidad, piloto, mecánico, reporte)</label><input id="r_f"></div>
       </div>
       <div class="acts"><button class="btn sec" id="r_xls">Descargar en Excel</button></div>
-      <div id="r_msg" hidden></div>
+      <div id="rs_msg" hidden></div>
       <div class="scroll" style="max-height:620px" id="r_tab"></div>
     </div>
   </section>
@@ -240,7 +241,7 @@ function irA(t) {
   TABS.forEach(x => { const s = $('t_' + x[0]); if (s) s.hidden = x[0] !== t; });
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
   if (t === 'cie' && !$('c_res').children.length) { if (!$('c_fecha').value) $('c_fecha').value = S.d.hoy; cuadre(false); }
-  if (t === 'res' && !$('r_anio').children.length) armarRes();
+  if (t === 'res') { if (!$('r_anio').children.length) armarRes(); else cargarRes(); }
   window.scrollTo(0, 0);
 }
 function pintarListas() {
@@ -294,7 +295,7 @@ $('o_guardar').onclick = async () => {
   try {
     const r = await api('guardarOT', { ot: o });
     msg('o_msg', r.avisos.length ? 'warn' : 'ok', (r.creada ? 'OT ' + o.ot + ' creada.' : 'OT ' + o.ot + ' actualizada.') + (r.avisos.length ? ' Aviso: ' + r.avisos.join(' ') : ''));
-    toast('OT ' + o.ot + ' guardada'); $('o_irrep').hidden = false; S.existe = true;
+    toast('OT ' + o.ot + ' guardada'); $('o_irrep').hidden = false; S.existe = true; RES_CACHE.clear();
     refrescar();
   } catch (e) { msg('o_msg', 'bad', e.mensaje); }
   b.disabled = false;
@@ -434,36 +435,54 @@ function pintarCuadre(r) {
 
 /* ───────── Resumen ───────── */
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-let RES = [], RES_PERIODO = '';
+let RES = [], RES_PERIODO = '', RES_TOKEN = 0, RES_VER = 300;
+const RES_ANIO_MIN = 2026, RES_PASO = 300, RES_TTL = 60000, RES_CACHE = new Map();
+const RES_ESTADOS = [['', 'Todos'], ['__proceso', 'En proceso (abiertas)'], ['Finalizado', 'Finalizado'], ['En Reparacion', 'En Reparación'], ['Stand-By', 'Stand-By']];
 function armarRes() {
-  const hoy = S.d.hoy, y = Number(hoy.slice(0, 4)), ys = []; for (let a = y; a >= 2024; a--) ys.push(a);
+  const hoy = S.d.hoy, y = Number(hoy.slice(0, 4)), ys = []; for (let a = y; a >= RES_ANIO_MIN; a--) ys.push(a);
+  if (!ys.length) ys.push(y);
   $('r_anio').replaceChildren(...ys.map(a => h('option', { value: a }, a)));
   $('r_mes').replaceChildren(h('option', { value: '' }, 'Todo el año'), ...MESES.map((m, i) => h('option', { value: String(i + 1).padStart(2, '0') }, m)));
+  $('r_mes').value = hoy.slice(5, 7);
+  $('r_est').replaceChildren(...RES_ESTADOS.map(([v, t]) => h('option', { value: v }, t)));
   cargarRes();
 }
 async function cargarRes() {
-  const a = $('r_anio').value, m = $('r_mes').value;
-  msg('r_msg', '', 'Cargando…');
+  const a = $('r_anio').value, m = $('r_mes').value, clave = a + '-' + m, token = ++RES_TOKEN;
+  RES_VER = RES_PASO;
+  const periodo = m ? MESES[Number(m) - 1] + ' ' + a : a;
+  const c = RES_CACHE.get(clave);
+  if (c && Date.now() - c.t < RES_TTL) { RES = c.filas; RES_PERIODO = periodo; msg('rs_msg', '', ''); return pintarRes(); }
+  msg('rs_msg', '', 'Cargando ' + periodo + '…');
   try {
-    RES = (await api('resumen', { desde: a + '-' + (m || '01') + '-01', hasta: a + '-' + (m || '12') + '-31' })).filas;
-    RES_PERIODO = m ? MESES[Number(m) - 1] + ' ' + a : a; msg('r_msg', '', ''); pintarRes();
-  } catch (e) { msg('r_msg', 'bad', e.mensaje || 'No se pudo cargar.'); }
+    /* Solo se pide el periodo elegido (por defecto, el mes en curso): así viaja poco dato. */
+    const r = await api('resumen', { desde: a + '-' + (m || '01') + '-01', hasta: a + '-' + (m || '12') + '-' + String(new Date(Number(a), Number(m || 12), 0).getDate()).padStart(2, '0') });
+    if (token !== RES_TOKEN) return; /* llegó tarde: ya se eligió otro periodo */
+    const pre = a + '-' + m, filas = (r.filas || []).filter(o => String(o.fi || '').startsWith(pre))
+      .sort((x, y) => (String(y.fi || '') + (y.hi || '')).localeCompare(String(x.fi || '') + (x.hi || '')) || (y.ot - x.ot));
+    RES_CACHE.set(clave, { t: Date.now(), filas }); RES = filas; RES_PERIODO = periodo; msg('rs_msg', '', ''); pintarRes();
+  } catch (e) { if (token === RES_TOKEN) msg('rs_msg', 'bad', e.mensaje || 'No se pudo cargar.'); }
 }
 function filtrarRes() {
-  const q = $('r_f').value.trim().toLowerCase();
-  return RES.filter(o => !q || [o.ot, o.unidad, o.piloto, o.reporte, o.mec1, o.mec2, o.estado].join(' ').toLowerCase().includes(q));
+  const q = $('r_f').value.trim().toLowerCase(), est = $('r_est').value;
+  return RES.filter(o => {
+    if (est === '__proceso' ? o.estado === 'Finalizado' : est && o.estado !== est) return false;
+    return !q || [o.ot, o.unidad, o.piloto, o.reporte, o.mec1, o.mec2, o.estado].join(' ').toLowerCase().includes(q);
+  });
 }
 const mecRes = o => [o.mec1, o.mec2].filter(Boolean).join(' / ');
 function pintarRes() {
-  const F = filtrarRes(), V = F.slice(0, 300);
-  $('r_sub').textContent = RES_PERIODO + ': ' + F.length.toLocaleString('es-GT') + ' OT' + (F.length > V.length ? '. Se muestran las primeras ' + V.length + '; usa el buscador o descarga el Excel para verlas todas.' : '.');
+  const F = filtrarRes(), V = F.slice(0, RES_VER);
+  $('r_sub').textContent = RES_PERIODO + ': ' + F.length.toLocaleString('es-GT') + ' OT' + (F.length > V.length ? '. Se muestran las primeras ' + V.length + '; usa “Ver más”, los filtros o descarga el Excel.' : '.');
   const col = (t, f, w) => ({ t, f, w });
   const cols = [col('OT', o => o.ot), col('Inicio', o => fmtF(o.fi) + ' ' + (o.hi || '')), col('Unidad', o => o.unidad || '—'), col('Piloto', o => o.piloto || '—'), col('Reporte de trabajo', o => o.reporte || '—', '300px'),
     col('Fin', o => o.ff ? fmtF(o.ff) + ' ' + (o.hf || '') : (o.estado === 'Finalizado' ? '—' : 'Abierta')), col('Mecánico', o => mecRes(o) || '—'), col('Estado', o => o.estado || '—')];
   $('r_tab').replaceChildren(V.length ? h('table', null, h('thead', null, h('tr', null, cols.map(c => h('th', null, c.t)))),
-    h('tbody', null, V.map(o => h('tr', { style: 'cursor:pointer', onclick: () => { irA('ot'); buscarOT(o.ot); } }, cols.map(c => h('td', c.w ? { style: 'min-width:' + c.w } : null, c.f(o))))))) : h('p', { class: 'sub' }, 'Nada por mostrar.'));
+    h('tbody', null, V.map(o => h('tr', { style: 'cursor:pointer', onclick: () => { irA('ot'); buscarOT(o.ot); } }, cols.map(c => h('td', c.w ? { style: 'min-width:' + c.w } : null, c.f(o))))))) : h('p', { class: 'sub' }, 'Nada por mostrar.'), F.length > V.length ? h('p', { style: 'text-align:center;margin:10px 0' }, h('button', { class: 'btn sec', onclick: () => { RES_VER += RES_PASO; pintarRes(); } }, 'Ver más (' + (F.length - V.length).toLocaleString('es-GT') + ' restantes)')) : null);
 }
-$('r_anio').onchange = cargarRes; $('r_mes').onchange = cargarRes; $('r_f').addEventListener('input', pintarRes);
+$('r_anio').onchange = cargarRes; $('r_mes').onchange = cargarRes;
+$('r_est').onchange = () => { RES_VER = RES_PASO; pintarRes(); };
+let RES_DEB; $('r_f').addEventListener('input', () => { clearTimeout(RES_DEB); RES_DEB = setTimeout(() => { RES_VER = RES_PASO; pintarRes(); }, 150); });
 $('r_xls').onclick = async () => {
   if (!RES.length) return toast('No hay OT en este periodo.');
   try {
