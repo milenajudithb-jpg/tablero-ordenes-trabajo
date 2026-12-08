@@ -37,6 +37,8 @@ table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:7px 8px
 .link{color:var(--s1d);cursor:pointer;text-decoration:underline;background:none;border:0;font:inherit;padding:0}
 [hidden]{display:none!important}
 </style>
+<link rel="stylesheet" href="tema.css">
+<meta name="theme-color" content="#335379">
 </head>
 <body>
 <div id="gate" class="gate" hidden>
@@ -476,7 +478,7 @@ function pintarRes() {
   $('r_sub').textContent = RES_PERIODO + ': ' + F.length.toLocaleString('es-GT') + ' OT' + (F.length > V.length ? '. Se muestran las primeras ' + V.length + '; usa “Ver más”, los filtros o descarga el Excel.' : '.');
   const col = (t, f, w) => ({ t, f, w });
   const cols = [col('OT', o => o.ot), col('Inicio', o => fmtF(o.fi) + ' ' + (o.hi || '')), col('Unidad', o => o.unidad || '—'), col('Piloto', o => o.piloto || '—'), col('Reporte de trabajo', o => o.reporte || '—', '300px'),
-    col('Fin', o => o.ff ? fmtF(o.ff) + ' ' + (o.hf || '') : (o.estado === 'Finalizado' ? '—' : 'Abierta')), col('Mecánico', o => mecRes(o) || '—'), col('Estado', o => o.estado || '—')];
+    col('Fin', o => o.ff ? fmtF(o.ff) + ' ' + (o.hf || '') : (o.estado === 'Finalizado' ? '—' : 'Abierta')), col('Mecánico', o => mecRes(o) || '—'), col('Estado', o => o.estado ? h('span', { class: 'tag ' + (o.estado === 'Finalizado' ? 'fin' : o.estado === 'Stand-By' ? 'sb' : 'rep') }, o.estado === 'En Reparacion' ? 'En reparación' : o.estado) : '—')];
   $('r_tab').replaceChildren(V.length ? h('table', null, h('thead', null, h('tr', null, cols.map(c => h('th', null, c.t)))),
     h('tbody', null, V.map(o => h('tr', { style: 'cursor:pointer', onclick: () => { irA('ot'); buscarOT(o.ot); } }, cols.map(c => h('td', c.w ? { style: 'min-width:' + c.w } : null, c.f(o))))))) : h('p', { class: 'sub' }, 'Nada por mostrar.'), F.length > V.length ? h('p', { style: 'text-align:center;margin:10px 0' }, h('button', { class: 'btn sec', onclick: () => { RES_VER += RES_PASO; pintarRes(); } }, 'Ver más (' + (F.length - V.length).toLocaleString('es-GT') + ' restantes)')) : null);
 }
