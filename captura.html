@@ -150,7 +150,7 @@ table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:7px 8px
   <section id="t_car" hidden>
     <div class="card">
       <h2>Cargar el libro de Excel (una sola vez)</h2>
-      <p class="sub">Elige tu archivo CONTROL_ORDENES_DE_TRABAJO.xlsx. Se leen las OT de la hoja OT y se suben las que aún no están. El archivo no sale de tu equipo; solo se envían las filas a tu hoja de Google.</p>
+      <p class="sub">Elige tu archivo INDICADORES_TRANSDA_ACTUALIZADO.xlsx tal como lo recibes. Se leen las OT de la hoja Actualizado: se agregan las que aún no están y se actualizan las que ya aparecen Finalizadas. Lo que registraste a mano y no viene en el Excel no se toca. Puedes subirlo cuantas veces quieras. El archivo no sale de tu equipo; solo se envían las filas a tu hoja de Google.</p>
       <p><input type="file" id="x_file" accept=".xlsx"></p>
       <div id="x_msg" hidden></div><div class="bar" id="x_bar" hidden><i></i></div>
       <div class="acts"><button class="btn" id="x_ok" hidden>Subir OT</button></div>
@@ -429,28 +429,56 @@ let XL = null;
 function cargarScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('No se pudo cargar el lector de Excel.')); document.head.append(s); }); }
 function serialFecha(v) { if (typeof v === 'number') { const d = new Date(Math.round((v - 25569) * 86400000)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); } return fechaImp(v); }
 function serialHora(v) { if (typeof v === 'number') { const m = Math.round((v % 1) * 1440); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); } const m = /^(\d{1,2}):(\d{2})/.exec(String(v || '')); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; }
+const norm = v => String(v == null ? '' : v).trim().toLowerCase();
+function leerIndicadores(rows) {
+  const hd = rows[0].map(norm), ix = n => hd.indexOf(norm(n)), c = {};
+  ['ESTACION', 'Orden de Trabajo', 'MECANICO 01', 'MECANICO 02', 'UNIDAD.', 'Piloto', 'Reporte Trabajo', 'Fecha Inicio', 'Hora Inicio', 'Fecha Fin', 'Hora Fin', 'SALIDA', 'TIPO', 'ESTADO1', 'Observaciones'].forEach(n => { c[n] = ix(n); if (c[n] < 0) throw new Error('A la hoja Actualizado le falta la columna ' + n + '.'); });
+  const t = v => v === '' || v == null ? '' : String(v).trim();
+  const fh = (hv, fv) => typeof hv === 'number' && hv >= 1 ? [serialFecha(hv), serialHora(hv)] : [serialFecha(fv), serialHora(hv)];
+  const L = []; let sinFecha = 0;
+  rows.slice(1).forEach((r, n) => {
+    const ot = Number(r[c['Orden de Trabajo']]); if (!(ot > 0) || !isFinite(ot)) return;
+    const [fi, hi] = fh(r[c['Hora Inicio']], r[c['Fecha Inicio']]), [ff, hf] = fh(r[c['Hora Fin']], r[c['Fecha Fin']]);
+    if (!fi || fi < '2024-01-01' || fi > S.d.hoy) { sinFecha++; return; }
+    L.push({ n, ot: Math.round(ot), estacion: t(r[c.ESTACION]), unidad: t(r[c['UNIDAD.']]).toUpperCase(), piloto: t(r[c.Piloto]), mec1: t(r[c['MECANICO 01']]), mec2: t(r[c['MECANICO 02']]), tipo: t(r[c.TIPO]),
+      reporte: t(r[c['Reporte Trabajo']]), fi, hi, ff, hf, estado: t(r[c.ESTADO1]), salida: t(r[c.SALIDA]), obs: t(r[c.Observaciones]) });
+  });
+  /* El Excel guarda una fila por cada avance de la OT (primero en espera, luego finalizada). Se queda una sola por OT + fecha de inicio + unidad: la finalizada, o la más reciente. */
+  const g = new Map(); L.forEach(o => { const k = o.ot + '|' + o.fi; (g.get(k) || g.set(k, []).get(k)).push(o); });
+  g.forEach(a => { const cuenta = {}; a.forEach(o => { if (o.unidad) cuenta[o.unidad] = (cuenta[o.unidad] || 0) + 1; }); const u = Object.keys(cuenta).sort((x, y) => cuenta[y] - cuenta[x])[0]; if (u) a.forEach(o => { if (!o.unidad) o.unidad = u; }); });
+  const uno = new Map(); L.forEach(o => { const k = o.ot + '|' + o.fi + '|' + o.unidad, a = uno.get(k), mejor = !a || (o.estado === 'Finalizado') >= (a.estado === 'Finalizado'); if (mejor) uno.set(k, o); });
+  return { filas: [...uno.values()].map(o => { delete o.n; return o; }), leidas: L.length, sinFecha };
+}
+function leerControl(rows) {
+  const hd = rows[0] || []; if (String(hd[0]).indexOf('OT') < 0 || String(hd[8]).indexOf('Fecha inicio') < 0) throw new Error('No reconozco las columnas de la hoja OT.');
+  const t = v => v === '' || v == null ? '' : String(v).trim();
+  const L = rows.slice(1).filter(r => Number(r[0]) > 0).map(r => ({ ot: Number(r[0]), estacion: t(r[1]), unidad: t(r[2]).toUpperCase(), piloto: t(r[3]), mec1: t(r[4]), mec2: t(r[5]), tipo: t(r[6]), reporte: t(r[7]), fi: serialFecha(r[8]), hi: serialHora(r[9]), ff: serialFecha(r[10]), hf: serialHora(r[11]), estado: t(r[12]), salida: t(r[13]), obs: t(r[14]) }));
+  const uno = new Map(); L.forEach(o => { const k = o.ot + '|' + o.fi + '|' + o.unidad, a = uno.get(k); if (!a || (o.estado === 'Finalizado' && a.estado !== 'Finalizado')) uno.set(k, o); });
+  return { filas: [...uno.values()], leidas: L.length, sinFecha: 0 };
+}
 $('x_file').onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
-  msg('x_msg', '', 'Leyendo el archivo… puede tardar unos segundos.'); $('x_ok').hidden = true;
+  const f = e.target.files[0]; if (!f) return; const buf = f.arrayBuffer(); e.target.value = '';
+  msg('x_msg', '', 'Leyendo el archivo… puede tardar unos segundos.'); $('x_ok').hidden = true; XL = null;
   try {
     if (!window.XLSX) await cargarScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
-    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', sheets: 'OT' });
-    const ws = wb.Sheets['OT']; if (!ws) throw new Error('El archivo no tiene una hoja llamada OT.');
-    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, range: 3, defval: '' });
-    const hd = rows[0] || []; if (String(hd[0]).indexOf('OT') < 0 || String(hd[8]).indexOf('Fecha inicio') < 0) throw new Error('No reconozco las columnas de la hoja OT. ¿Es el libro CONTROL_ORDENES_DE_TRABAJO?');
-    const t = v => v === '' || v == null ? '' : String(v).trim();
-    XL = rows.slice(1).filter(r => Number(r[0]) > 0).map(r => ({ ot: Number(r[0]), estacion: t(r[1]), unidad: t(r[2]), piloto: t(r[3]), mec1: t(r[4]), mec2: t(r[5]), tipo: t(r[6]), reporte: t(r[7]), fi: serialFecha(r[8]), hi: serialHora(r[9]), ff: serialFecha(r[10]), hf: serialHora(r[11]), estado: t(r[12]), salida: t(r[13]), obs: t(r[14]) }));
-    const uno = new Map(); XL.forEach(o => { const k = o.ot + '|' + o.fi + '|' + o.unidad.toUpperCase(), a = uno.get(k); if (!a || (o.estado === 'Finalizado' && a.estado !== 'Finalizado')) uno.set(k, o); }); XL = [...uno.values()];
-    const ya = new Set((await api('otClaves')).claves); XL = XL.filter(o => !ya.has(o.ot + '|' + o.fi + '|' + o.unidad.toUpperCase()));
-    msg('x_msg', XL.length ? 'ok' : 'warn', XL.length ? XL.length.toLocaleString('es-GT') + ' OT del libro aún no están en la base. Toca Subir OT.' : 'Todas las OT del libro ya están en la base.'); $('x_ok').hidden = !XL.length;
+    const wb = XLSX.read(await buf, { type: 'array', sheets: ['Actualizado', 'OT'] });
+    let r;
+    if (wb.Sheets['Actualizado']) r = leerIndicadores(XLSX.utils.sheet_to_json(wb.Sheets['Actualizado'], { header: 1, raw: true, defval: '' }));
+    else if (wb.Sheets['OT']) r = leerControl(XLSX.utils.sheet_to_json(wb.Sheets['OT'], { header: 1, raw: true, range: 3, defval: '' }));
+    else throw new Error('No encuentro la hoja Actualizado. Elige el archivo INDICADORES_TRANSDA_ACTUALIZADO.xlsx.');
+    const ya = new Map((await api('otClaves')).claves.map(k => k.endsWith('#F') ? [k.slice(0, -2), true] : [k, false]));
+    let nuevas = 0, cambian = 0;
+    XL = r.filas.filter(o => { const k = o.ot + '|' + o.fi + '|' + o.unidad; if (!ya.has(k)) { nuevas++; return true; } if (!ya.get(k) && o.estado === 'Finalizado') { cambian++; return true; } return false; });
+    const resto = r.filas.length - XL.length;
+    msg('x_msg', XL.length ? 'ok' : 'warn', 'El archivo tiene ' + r.filas.length.toLocaleString('es-GT') + ' OT distintas. ' + (XL.length ? nuevas.toLocaleString('es-GT') + ' son nuevas y ' + cambian.toLocaleString('es-GT') + ' pasaron a Finalizada. Toca Subir OT.' : 'Todas ya están al día en la base.') + (resto ? ' (' + resto.toLocaleString('es-GT') + ' sin cambios.)' : '') + (r.sinFecha ? ' ' + r.sinFecha + ' filas con fecha de inicio vacía o inválida se omitieron.' : '')); $('x_ok').hidden = !XL.length;
   } catch (er) { msg('x_msg', 'bad', er.mensaje || er.message); }
 };
 $('x_ok').onclick = async () => {
-  if (!XL || !XL.length) return; $('x_ok').disabled = true; $('x_bar').hidden = false; const bar = $('x_bar').firstChild; let n = 0;
+  if (!XL || !XL.length) return; $('x_ok').disabled = true; $('x_bar').hidden = false; const bar = $('x_bar').firstChild; let n = 0, nu = 0, ac = 0;
   try {
-    for (let i = 0; i < XL.length; i += 500) { await api('importarOT', { filas: XL.slice(i, i + 500) }); n = Math.min(XL.length, i + 500); bar.style.width = (100 * n / XL.length) + '%'; msg('x_msg', '', 'Subiendo… ' + n.toLocaleString('es-GT') + ' de ' + XL.length.toLocaleString('es-GT')); }
-    msg('x_msg', 'ok', 'Listo: ' + XL.length.toLocaleString('es-GT') + ' OT subidas. El tablero ya muestra los datos de la base.'); XL = null; $('x_ok').hidden = true; refrescar();
-  } catch (e) { msg('x_msg', 'bad', 'Se subieron ' + n + ' antes del error: ' + (e.mensaje || e) + '. Vuelve a elegir el archivo y sube las que faltan.'); }
+    for (let i = 0; i < XL.length; i += 500) { const r = await api('importarOT', { filas: XL.slice(i, i + 500) }); nu += r.nuevas || 0; ac += r.actualizadas || 0; n = Math.min(XL.length, i + 500); bar.style.width = (100 * n / XL.length) + '%'; msg('x_msg', '', 'Subiendo… ' + n.toLocaleString('es-GT') + ' de ' + XL.length.toLocaleString('es-GT')); }
+    msg('x_msg', 'ok', 'Listo: ' + nu.toLocaleString('es-GT') + ' OT nuevas y ' + ac.toLocaleString('es-GT') + ' actualizadas. El tablero ya muestra los datos de la base.'); XL = null; $('x_ok').hidden = true; refrescar();
+  } catch (e) { msg('x_msg', 'bad', 'Se procesaron ' + n + ' antes del error: ' + (e.mensaje || e) + '. Vuelve a elegir el archivo y sube las que faltan.'); }
   $('x_ok').disabled = false;
 };
 
