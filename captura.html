@@ -127,7 +127,7 @@ table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:7px 8px
   <section id="t_cie" hidden>
     <div class="card">
       <h2>Cierre del día: Excel contra OT físicas</h2>
-      <p class="sub">Anota los números de las OT que te entregaron en físico. Separa con espacio, coma o salto de línea.</p>
+      <p class="sub">Primero sube el Excel del día en «Cargar datos». Luego anota aquí los números de las OT que te entregaron en físico (separa con espacio, coma o salto de línea) y el sistema te dice cuáles faltan en el registro o tienen el estado desactualizado.</p>
       <div class="row"><div class="f"><label for="c_fecha">Día</label><input id="c_fecha" type="date"></div></div>
       <div class="row">
         <div class="f w2"><label for="c_ab">Recibidas con trabajo abierto o en proceso</label><textarea id="c_ab" style="min-height:70px"></textarea></div>
@@ -412,7 +412,24 @@ async function cuadre(registrar) {
       r = await api('guardarFisicos', { fecha, items }); $('c_ab').value = ''; $('c_ce').value = ''; toast(items.length + ' OT física(s) registradas');
     } else r = await api('cierre', { fecha });
     pintarCuadre(r);
+    avisoDatos(r);
   } catch (e) { msg('c_msg', 'bad', e.mensaje); }
+}
+let CIE_TOKEN = 0;
+async function avisoDatos(r) {
+  const tk = ++CIE_TOKEN;
+  if (r.iniciadasExcel > 0) return;
+  const ir = h('button', { class: 'btn sm', onclick: () => irA('car') }, 'Ir a Cargar datos');
+  msg('c_msg', 'warn', 'El registro no tiene OT iniciadas el ' + fmtF(r.fecha) + '. Buscando hasta qué día hay datos…');
+  let ult = '';
+  try {
+    const d = new Date(r.fecha + 'T12:00:00'); d.setDate(d.getDate() - 14);
+    const desde = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const x = await api('resumen', { desde, hasta: r.fecha });
+    ult = (x.filas || []).reduce((mx, o) => (o.fi && o.fi > mx ? o.fi : mx), '');
+  } catch (e) { }
+  if (tk !== CIE_TOKEN) return;
+  msg('c_msg', 'warn', ['El registro no tiene OT iniciadas el ' + fmtF(r.fecha) + '. ' + (ult ? 'Lo último que hay cargado es del ' + fmtF(ult) + '. ' : 'No hay OT cargadas en las últimas dos semanas. ') + 'Si ese día sí hubo trabajo, sube tu Excel actualizado y vuelve a esta pantalla para cuadrar. ', ir]);
 }
 $('c_reg').onclick = async () => { $('c_reg').disabled = true; await cuadre(true); $('c_reg').disabled = false; };
 $('c_ver').onclick = () => cuadre(false);
