@@ -38,7 +38,7 @@ footer{color:var(--ink2);font-size:12px;text-align:center;padding:0 16px 24px}
 <body>
 <header>
   <h1>Tablero de Órdenes de Trabajo<small id="corte">Taller TRANSDA</small></h1>
-  <div><label for="mes">Mes</label><select id="mes"></select></div>
+  <div><a href="captura.html" style="font-size:13px;margin-right:14px;color:var(--s1)">Registrar OT y repuestos →</a><label for="mes">Mes</label><select id="mes"></select></div>
 </header>
 <main>
   <section class="tiles" id="tiles"></section>
@@ -54,7 +54,7 @@ footer{color:var(--ink2);font-size:12px;text-align:center;padding:0 16px 24px}
     <div class="card"><h2>Por tipo de trabajo</h2><p class="sub">OT del mes elegido.</p><div id="tipos"></div></div>
     <div class="card"><h2>Unidades con más OT</h2><p class="sub">Las 10 unidades con más órdenes en el mes.</p><div id="unidades"></div></div>
   </section>
-  <section class="card"><h2>Repuestos</h2><p class="sub">Según la hoja REPUESTOS del libro de control.</p><div id="repuestos"></div></section>
+  <section class="card"><h2>Repuestos</h2><p class="sub">Según los repuestos registrados en la página de captura.</p><div id="repuestos"></div></section>
   <section class="grid2">
     <div class="card"><h2>OT abiertas a la fecha de corte</h2><p class="sub" id="pend_sub"></p><div id="aging"></div></div>
     <div class="card"><h2>OT abiertas de los últimos 90 días</h2><p class="sub" id="rec_sub"></p><div class="scroll" id="recientes"></div></div>
@@ -80,7 +80,8 @@ document.addEventListener('mousemove',e=>{if(e.target.closest('[data-tip]'))show
 document.addEventListener('touchstart',e=>{const t=e.target.closest('[data-tip]');if(t){const p=e.touches[0];showTip(p,t.dataset.tip)}else hideTip()},{passive:true});
 
 let D,MES;
-fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{D=d;init()}).catch(()=>{document.body.insertAdjacentHTML('afterbegin','<p style="padding:20px">No se pudo cargar data.json</p>')});
+const API_URL="https://script.google.com/macros/s/AKfycbzidXNiY79btdnniZBrz42rVfpFXcEBzSosGYgTzSgSoW4phNv0s61iHe26M-LxNrbS-w/exec";
+(API_URL.indexOf('http')===0?fetch(API_URL+'?accion=datos&t='+Date.now()).then(r=>r.json()).then(r=>{if(!r.ok)throw 0;return r.datos}):Promise.reject()).catch(()=>fetch('data.json?'+Date.now()).then(r=>r.json())).then(d=>{D=d;init()}).catch(()=>{document.body.insertAdjacentHTML('afterbegin','<p style="padding:20px">No se pudo cargar data.json</p>')});
 
 function init(){
   const keys=Object.keys(D.meses).sort();
@@ -89,7 +90,7 @@ function init(){
   sel.innerHTML=keys.slice().reverse().map(k=>`<option value="${k}">${labL(k)}${k===cur?' (en curso)':''}</option>`).join('');
   MES=keys.includes(cur)?cur:keys[keys.length-1];
   sel.value=MES;sel.onchange=()=>{MES=sel.value;render()};
-  const [y,m,d]=D.corte.split('-');document.getElementById('corte').textContent=`Taller TRANSDA · corte al ${d}/${m}/${y}`;
+  const [y,m,d]=D.corte.split('-');document.getElementById('corte').textContent=`Taller TRANSDA · al ${d}/${m}/${y}`+(D.actualizado?` · actualizado ${D.actualizado.slice(11)}`:'');
   render();addEventListener('resize',()=>render());
 }
 
@@ -156,7 +157,7 @@ function render(){
   document.getElementById('tipos').innerHTML=`<table><tr><th>Tipo</th><th>OT</th><th>% fin.</th><th>Mediana h</th><th>Promedio h</th></tr>${tp.map(([t,x])=>`<tr><td>${t}</td><td>${fN(x.ots)}</td><td>${fP(x.ots?x.fin/x.ots:0)}</td><td>${fH(x.med)}</td><td>${fH(x.avg)}</td></tr>`).join('')}</table>`;
   document.getElementById('unidades').innerHTML=`<table><tr><th>Unidad</th><th>OT en el mes</th></tr>${M.unidades.map(u=>`<tr><td>${u[0]}</td><td>${fN(u[1])}</td></tr>`).join('')}</table>`;
 
-  document.getElementById('repuestos').innerHTML=M.lineas?`<div class="tiles"><div class="tile"><div class="k">OT con repuestos</div><div class="v">${fN(M.otrep)}</div><div class="s">${fP(M.ots?M.otrep/M.ots:0)} de las OT del mes</div></div><div class="tile"><div class="k">Líneas de repuesto</div><div class="v">${fN(M.lineas)}</div></div><div class="tile"><div class="k">Costo total</div><div class="v">${fQ(M.costo)}</div><div class="s">${M.otrep?fQ(M.costo/M.otrep)+' por OT con repuestos':''}</div></div></div>`:`<p class="note">Aún no hay repuestos cargados para ${labL(MES)}. Se llenan en la hoja REPUESTOS del libro de control.</p>`;
+  document.getElementById('repuestos').innerHTML=M.lineas?`<div class="tiles"><div class="tile"><div class="k">OT con repuestos</div><div class="v">${fN(M.otrep)}</div><div class="s">${fP(M.ots?M.otrep/M.ots:0)} de las OT del mes</div></div><div class="tile"><div class="k">Líneas de repuesto</div><div class="v">${fN(M.lineas)}</div></div><div class="tile"><div class="k">Costo total</div><div class="v">${fQ(M.costo)}</div><div class="s">${M.otrep?fQ(M.costo/M.otrep)+' por OT con repuestos':''}</div></div></div>`:`<p class="note">Aún no hay repuestos cargados para ${labL(MES)}. Se registran en la página de captura, pestaña Repuestos.</p>`;
 
   const mxA=Math.max(1,...P.aging.map(a=>a[1]));
   document.getElementById('pend_sub').textContent=`${fN(P.total)} OT en reparación o en espera; ${fN(P.viejas)} tienen más de 90 días (probablemente quedaron sin cerrar en el Excel).`;
