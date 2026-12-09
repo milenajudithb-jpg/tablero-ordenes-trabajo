@@ -13,6 +13,7 @@ main{max-width:1180px;margin:0 auto;padding:22px 16px 40px;display:grid;gap:18px
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
 .tile .k{margin-bottom:2px}.tile .v{font-size:30px;margin-top:2px;line-height:1.1}
 .tile .s{font-size:12px;color:var(--ink2);margin-top:4px}
+a.tile{display:block;color:inherit;text-decoration:none;cursor:pointer;transition:transform .12s,box-shadow .12s}a.tile:hover,a.tile:focus-visible{transform:translateY(-2px);box-shadow:0 6px 16px rgba(20,60,120,.18)}.verrep{margin:12px 0 0;font-size:13.5px}.verrep a{font-weight:700;color:var(--s1d)}
 .grid2>*,main>*{min-width:0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:860px){.grid2{grid-template-columns:1fr}}
 .card{padding:18px 20px}.card h2{margin:0 0 2px}.card p.sub{margin:0 0 12px;font-size:12px}
@@ -151,7 +152,7 @@ function render(){
   document.getElementById('tipos').innerHTML=`<table><tr><th>Tipo</th><th>OT</th><th>% fin.</th><th>Mediana h</th><th>Promedio h</th></tr>${tp.map(([t,x])=>`<tr><td>${t}</td><td>${fN(x.ots)}</td><td>${fP(x.ots?x.fin/x.ots:0)}</td><td>${fH(x.med)}</td><td>${fH(x.avg)}</td></tr>`).join('')}</table>`;
   document.getElementById('unidades').innerHTML=`<table><tr><th>Unidad</th><th>OT en el mes</th></tr>${M.unidades.map(u=>`<tr><td>${u[0]}</td><td>${fN(u[1])}</td></tr>`).join('')}</table>`;
 
-  document.getElementById('repuestos').innerHTML=M.lineas?`<div class="tiles"><div class="tile"><div class="k">OT con repuestos</div><div class="v">${fN(M.otrep)}</div><div class="s">${fP(M.ots?M.otrep/M.ots:0)} de las OT del mes</div></div><div class="tile"><div class="k">Líneas de repuesto</div><div class="v">${fN(M.lineas)}</div></div><div class="tile"><div class="k">Costo total</div><div class="v">${fQ(M.costo)}</div><div class="s">${M.otrep?fQ(M.costo/M.otrep)+' por OT con repuestos':''}</div></div></div>`:`<p class="note">Aún no hay repuestos cargados para ${labL(MES)}. Se registran en la página de captura, pestaña Repuestos.</p>`;
+  document.getElementById('repuestos').innerHTML=M.lineas?(()=>{const u='detalle.html?mes='+MES+'&rep=1',t=(k,v,x)=>`<a class="tile" href="${u}" title="Ver estas OT con sus repuestos y tiempos"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${x||''}</div></a>`;return `<div class="tiles">${t('OT con repuestos',fN(M.otrep),fP(M.ots?M.otrep/M.ots:0)+' de las OT del mes')}${t('Líneas de repuesto',fN(M.lineas),'')}${t('Costo total',fQ(M.costo),M.otrep?fQ(M.costo/M.otrep)+' por OT con repuestos':'')}</div><p class="verrep"><a href="${u}">Ver las ${fN(M.otrep)} OT con repuestos de ${labL(MES)} →</a> <span class="mut">Eliges una OT y ves los repuestos usados y cuánto tardó la reparación.</span></p>`})():`<p class="note">Aún no hay repuestos cargados para ${labL(MES)}. Se registran en la página de captura, pestaña Repuestos.</p>`;
 
   const mxA=Math.max(1,...P.aging.map(a=>a[1]));
   document.getElementById('pend_sub').textContent=`${fN(P.total)} OT en reparación o en espera; ${fN(P.viejas)} tienen más de 90 días (probablemente quedaron sin cerrar en el Excel).`;
