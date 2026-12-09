@@ -34,6 +34,7 @@ details.area{border:1px solid var(--line);border-radius:10px;background:var(--su
 details.area>summary::-webkit-details-marker{display:none}details.area>summary::before{content:"▸";color:var(--ink2)}details.area[open]>summary::before{content:"▾"}
 details.area>summary small{font-weight:400;color:var(--ink2);font-size:12.5px}details.area>div{padding:0 16px 14px}
 .sub-row td{background:var(--soft);padding:8px 12px}.sub-row table{font-size:12.5px}
+.ficha{display:flex;flex-wrap:wrap;gap:4px 22px;margin-bottom:8px;font-size:13px}tr.clic{cursor:pointer}tr.clic:hover td,tr.abierta td{background:var(--soft)}tr.clic:focus-visible{outline:2px solid var(--s1);outline-offset:-2px}tfoot td{border-bottom:0;padding-top:8px}
 .link{color:var(--s1d);cursor:pointer;text-decoration:underline;background:none;border:0;font:inherit;padding:0}
 .bad{color:var(--bad)}.warn{color:var(--warn)}.mut{color:var(--ink2)}
 [hidden]{display:none!important}
@@ -57,7 +58,7 @@ details.area>summary small{font-weight:400;color:var(--ink2);font-size:12.5px}de
 <main>
   <section class="card">
     <h2>¿Qué quieres ver?</h2>
-    <p class="sub">Elige un mes o un día. El día se refiere a la fecha en que se inició la OT.</p>
+    <p class="sub">Elige un mes o un día. El día se refiere a la fecha en que se inició la OT. Haz clic en cualquier OT para ver su tiempo de reparación y los repuestos que se usaron.</p>
     <div class="row">
       <div class="f"><label for="f_mes">Mes</label><select id="f_mes"></select></div>
       <div class="f"><label for="f_dia">Día específico</label><input id="f_dia" type="date"></div>
@@ -145,6 +146,9 @@ function armar() {
   $('f_area').replaceChildren(h('option', { value: '' }, 'Todas las áreas'), ...AREAS.map(a => h('option', { value: a[0] }, a[1])), h('option', { value: SIN_AREA }, SIN_AREA));
   $('f_est').replaceChildren(...[['', 'Todos'], ['__proceso', 'En proceso (abiertas)'], ['Finalizado', 'Finalizado'], ['En Reparacion', 'En reparación'], ['Stand-By', 'En espera (Stand-By)']].map(a => h('option', { value: a[0] }, a[1])));
   $('f_dia').value = ''; $('b_dia').hidden = true;
+  const qs = new URLSearchParams(location.search), pm = qs.get('mes');
+  if (pm && [...$('f_mes').options].some(o => o.value === pm)) $('f_mes').value = pm;
+  if (qs.get('rep') === '1') { $('f_rep').checked = true; $('f_ord').value = 'costo'; }
   cargar();
 }
 $('f_mes').onchange = () => { $('f_dia').value = ''; $('b_dia').hidden = true; cargar(); };
@@ -215,7 +219,7 @@ function pintar() {
   const mx = Math.max(1, ...filas.map(f => f.costo));
   $('ar_bar').replaceChildren(...(T.costo > 0 ? [h('p', { class: 'sub', style: 'margin:0' }, 'Impacto económico de repuestos por área')] : []), ...(T.costo > 0 ? filas.map(f => h('div', { class: 'nivel' }, h('span', null, nomArea(f.a)), h('div', { class: 'track' }, h('div', { class: 'fill', style: 'width:' + (f.costo / mx * 100) + '%' })), h('span', { class: 'n' }, fQ(f.costo) + ' · ' + fP(f.costo / T.costo)))) : []));
   const ord = $('f_ord').value, cmp = { fecha: (a, b) => (b.fi + (b.hi || '')).localeCompare(a.fi + (a.hi || '')) || b.ot - a.ot, costo: (a, b) => (b.costo || 0) - (a.costo || 0), tiempo: (a, b) => (minutos(b) ?? -1) - (minutos(a) ?? -1) }[ord];
-  $('areas').replaceChildren(...orden.map((a, i) => bloqueArea(a, por.get(a).slice().sort(cmp), orden.length === 1 || i === 0 && L.length < 400)));
+  $('areas').replaceChildren(...orden.map((a, i) => bloqueArea(a, por.get(a).slice().sort(cmp), orden.length === 1 || $('f_rep').checked && L.length < 400 || i === 0 && L.length < 400)));
 }
 function bloqueArea(a, L, abierto) {
   const T = agregar(L);
@@ -236,16 +240,29 @@ function filaOT(o) {
   const m = minutos(o), abierta = enProceso(o), cols = 7;
   let sub = null;
   const estado = o.estado === 'Finalizado' ? ['fin', 'Finalizado'] : o.estado === 'Stand-By' ? ['sb', 'En espera'] : ['rep', 'En reparación'];
-  const tr = h('tr', null, h('td', null, h('b', null, o.ot)), h('td', null, fF(o.fi) + (o.hi ? ' ' + o.hi : '')), h('td', null, o.unidad || '−'), h('td', null, h('span', { class: 'tag' }, estado[1])),
+  const toggle = async () => {
+    if (sub) { sub.remove(); sub = null; tr.classList.remove('abierta'); return; }
+    tr.classList.add('abierta');
+    sub = h('tr', { class: 'sub-row' }, h('td', { colspan: cols }, 'Cargando…')); tr.after(sub);
+    const ficha = h('div', { class: 'ficha' },
+      h('span', null, h('b', null, 'Inicio: '), fF(o.fi) + (o.hi ? ' ' + o.hi : '')),
+      h('span', null, h('b', null, 'Fin: '), o.ff ? fF(o.ff) + (o.hf ? ' ' + o.hf : '') : 'en curso'),
+      h('span', null, h('b', null, 'Tiempo de reparación: '), m != null ? fT(m) : abierta ? 'en curso' : 'revisar fechas'),
+      h('span', null, h('b', null, 'Unidad: '), o.unidad || '−'));
+    try {
+      const r = await api('buscar', { ot: o.ot }), rp = (r.repuestos || []).slice().sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '')), tot = rp.reduce((a, x) => a + x.cantidad * x.costo, 0);
+      sub.firstChild.replaceChildren(ficha,
+        rp.length ? h('table', null, h('thead', null, h('tr', null, ['Fecha', 'Código', 'Descripción', 'Cant.', 'Costo unit. (con IVA)', 'Total'].map((t, i) => h('th', { class: i > 2 ? 'n' : '' }, t)))),
+          h('tbody', null, rp.map(x => h('tr', null, h('td', null, fF(x.fecha)), h('td', null, x.codigo), h('td', null, x.descripcion), h('td', { class: 'n' }, x.cantidad), h('td', { class: 'n' }, fQ(x.costo)), h('td', { class: 'n' }, fQ(x.cantidad * x.costo))))),
+          h('tfoot', null, h('tr', null, h('td', { colspan: 5 }, h('b', null, 'Total de repuestos de esta OT (' + rp.length + ' líneas)')), h('td', { class: 'n' }, h('b', null, fQ(tot))))))
+          : h('p', { class: 'mut', style: 'margin:6px 0 0' }, 'Esta OT no tiene repuestos cargados.'),
+        o.reporte ? h('p', { class: 'mut', style: 'margin:8px 0 0' }, h('b', null, 'Qué se hizo: '), o.reporte) : '');
+    } catch (e) { sub.firstChild.replaceChildren(ficha, h('p', { class: 'bad' }, e.mensaje || 'No se pudieron cargar los repuestos.')); }
+  };
+  const tr = h('tr', { class: 'clic', tabindex: '0', title: 'Clic para ver repuestos y tiempo', onclick: toggle, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } } },
+    h('td', null, h('b', { class: 'link' }, o.ot)), h('td', null, fF(o.fi) + (o.hi ? ' ' + o.hi : '')), h('td', null, o.unidad || '−'), h('td', null, h('span', { class: 'tag' }, estado[1])),
     h('td', { class: 'n' }, m != null ? fT(m) : abierta ? h('span', { class: 'mut' }, 'en curso') : h('span', { class: 'warn', title: 'Fechas incompletas o incoherentes' }, 'revisar')),
-    h('td', { class: 'n' }, o.lineas > 0 ? h('button', { class: 'link', title: 'Ver los repuestos', onclick: async () => {
-      if (sub) { sub.remove(); sub = null; return; }
-      sub = h('tr', { class: 'sub-row' }, h('td', { colspan: cols }, 'Cargando repuestos…')); tr.after(sub);
-      try { const r = await api('buscar', { ot: o.ot }); const rp = r.repuestos || [];
-        sub.firstChild.replaceChildren(h('table', null, h('thead', null, h('tr', null, ['Fecha', 'Código', 'Descripción', 'Cant.', 'Costo unit.', 'Total'].map((t, i) => h('th', { class: i > 2 ? 'n' : '' }, t)))),
-          h('tbody', null, rp.map(x => h('tr', null, h('td', null, fF(x.fecha)), h('td', null, x.codigo), h('td', null, x.descripcion), h('td', { class: 'n' }, x.cantidad), h('td', { class: 'n' }, fQ(x.costo)), h('td', { class: 'n' }, fQ(x.cantidad * x.costo))))))); }
-      catch (e) { sub.firstChild.textContent = e.mensaje || 'No se pudieron cargar.'; }
-    } }, fQ(o.costo) + ' (' + o.lineas + ')') : h('span', { class: 'mut' }, '−')),
+    h('td', { class: 'n' }, o.lineas > 0 ? fQ(o.costo) + ' (' + o.lineas + ')' : h('span', { class: 'mut' }, '−')),
     h('td', { style: 'min-width:200px;color:var(--ink2)' }, (o.reporte || '').slice(0, 140)));
   return tr;
 }
