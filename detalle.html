@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#335379">
+<title>Detalle por OT · TRANSDA S.A.</title>
+<style>
+:root{color-scheme:light;--bg:#f5f6f8;--surface:#fff;--ink:#191919;--ink2:#666;--line:#e2e4e8;--grid:#ececef;--s1:#257de0;--s1d:#1757ac;--soft:#eaf3fd;--warn:#b45309;--bad:#b42318;--ok:#1a7f4b}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111214;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#2c2e33;--grid:#25272b;--s1:#338ced;--s1d:#6fb1f5;--soft:#16283b;--warn:#f59e0b;--bad:#f97066;--ok:#47cd89}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Arial,Helvetica,sans-serif}
+h1{font-size:17px;margin:0}
+header nav a,header nav button{font:inherit;font-size:13px;color:var(--s1d);background:none;border:0;cursor:pointer;text-decoration:underline;padding:4px 6px}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 60px;display:grid;gap:16px}main>*{min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h2{font-size:15px;margin:0 0 4px}.sub{color:var(--ink2);font-size:12.5px;margin:0 0 10px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+.f{display:flex;flex-direction:column;gap:3px;min-width:0}.f label{font-size:12px;color:var(--ink2)}
+input,select{font:inherit;font-size:15px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);width:100%;min-width:0}
+input:focus,select:focus{outline:2px solid var(--s1);outline-offset:-1px}
+.btn{font:inherit;font-weight:700;padding:10px 16px;border:0;border-radius:8px;background:var(--s1);color:#fff;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}.btn.sec{background:var(--soft);color:var(--s1d)}.btn.sm{padding:5px 10px;font-size:13px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.msg{padding:9px 12px;border-radius:8px;font-size:13.5px;margin:8px 0;background:var(--soft)}.msg.warn{background:#fdf0dc;color:#7a3e00}.msg.bad{background:#fde7e7;color:#8a1c14}
+@media (prefers-color-scheme:dark){.msg.warn{background:#3a2a0b;color:#f5c26b}.msg.bad{background:#3b1613;color:#fda29b}}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:12px;color:var(--ink2)}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow:auto}.tag{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface)}.tile .k{font-size:12px;color:var(--ink2)}.tile .v{font-size:26px;font-weight:700;margin:2px 0;line-height:1.15}.tile .s{font-size:12px;color:var(--ink2)}
+.gate{max-width:340px;margin:12vh auto;text-align:center}.gate input{text-align:center;font-size:24px;letter-spacing:.3em;margin:12px 0}
+.nivel{display:grid;grid-template-columns:130px 1fr 210px;gap:8px;align-items:center;margin:7px 0}.nivel .track{height:14px;background:var(--grid);overflow:hidden}.nivel .fill{height:100%;background:var(--s1)}.nivel .n{text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink2)}
+details.area{border:1px solid var(--line);border-radius:10px;background:var(--surface)}details.area>summary{cursor:pointer;padding:12px 16px;font-weight:700;list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+details.area>summary::-webkit-details-marker{display:none}details.area>summary::before{content:"▸";color:var(--ink2)}details.area[open]>summary::before{content:"▾"}
+details.area>summary small{font-weight:400;color:var(--ink2);font-size:12.5px}details.area>div{padding:0 16px 14px}
+.sub-row td{background:var(--soft);padding:8px 12px}.sub-row table{font-size:12.5px}
+.link{color:var(--s1d);cursor:pointer;text-decoration:underline;background:none;border:0;font:inherit;padding:0}
+.bad{color:var(--bad)}.warn{color:var(--warn)}.mut{color:var(--ink2)}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="tema.css">
+</head>
+<body>
+<div id="gate" class="gate" hidden>
+  <h1>Detalle por OT<small style="display:block;font-weight:400;color:var(--ink2);font-size:12px">Taller TRANSDA</small></h1>
+  <p class="sub">Escribe tu PIN para entrar.</p>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="PIN">
+  <p><button class="btn" id="entrar">Entrar</button></p>
+  <div id="gerr" class="msg bad" hidden></div>
+</div>
+
+<div id="app" hidden>
+<header>
+  <h1>Detalle por orden de trabajo<small>Áreas, tiempo de reparación y costo de repuestos</small></h1>
+  <nav><a href="./">← Tablero</a><a href="captura.html">Captura de OT</a><button id="salir">Salir</button></nav>
+</header>
+<main>
+  <section class="card">
+    <h2>¿Qué quieres ver?</h2>
+    <p class="sub">Elige un mes o un día. El día se refiere a la fecha en que se inició la OT.</p>
+    <div class="row">
+      <div class="f"><label for="f_mes">Mes</label><select id="f_mes"></select></div>
+      <div class="f"><label for="f_dia">Día específico</label><input id="f_dia" type="date"></div>
+      <div class="f"><label for="f_area">Área</label><select id="f_area"></select></div>
+      <div class="f"><label for="f_est">Estado</label><select id="f_est"></select></div>
+      <div class="f"><label for="f_q">Buscar OT o unidad</label><input id="f_q" type="search" placeholder="Ej. 22227 o C-85" autocomplete="off"></div>
+    </div>
+    <div class="acts" style="margin-top:10px">
+      <label style="font-size:13.5px"><input id="f_rep" type="checkbox" style="width:auto;vertical-align:middle"> Solo OT con repuestos</label>
+      <button class="btn sec sm" id="b_dia" hidden>Quitar el día</button>
+      <button class="btn sec sm" id="b_csv">Descargar lo que ves (Excel/CSV)</button>
+    </div>
+    <div id="msg" class="msg" hidden></div>
+  </section>
+
+  <section class="tiles" id="tiles"></section>
+
+  <section class="card"><h2>Resumen por área</h2><p class="sub" id="ar_sub"></p><div class="scroll" id="ar_tab"></div><div id="ar_bar" style="margin-top:12px"></div></section>
+
+  <section>
+    <div class="acts" style="margin-bottom:8px"><h2 style="font-size:15px;margin:0">OT por área</h2><span class="f" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto"><label for="f_ord" style="white-space:nowrap">Ordenar por</label><select id="f_ord" style="width:auto"><option value="fecha">Más recientes</option><option value="costo">Mayor costo de repuestos</option><option value="tiempo">Mayor tiempo de reparación</option></select></span></div>
+    <div id="areas" style="display:grid;gap:10px"></div>
+  </section>
+</main>
+</div>
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbzidXNiY79btdnniZBrz42rVfpFXcEBzSosGYgTzSgSoW4phNv0s61iHe26M-LxNrbS-w/exec";
+const AREAS = [['Mecanica', 'Mecánica'], ['Electromecanica', 'Electromecánica'], ['Soldadura', 'Soldadura'], ['Llantera', 'Llantera'], ['Pintura', 'Pintura']];
+const AREA_NOM = Object.fromEntries(AREAS); const SIN_AREA = 'Sin área';
+const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const ANIO_MIN = 2026, FILAS_AREA = 120;
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in (attrs || {})) { if (k === 'class') e.className = attrs[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]); else if (attrs[k] !== false && attrs[k] != null) e.setAttribute(k, attrs[k]); }
+  kids.flat().forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); });
+  return e;
+}
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+function msg(texto, tipo) { const el = $('msg'); el.className = 'msg ' + (tipo || ''); el.replaceChildren(...[].concat(texto || [])); el.hidden = !texto; }
+const fN = n => Number(n || 0).toLocaleString('es-GT');
+const fQ = n => 'Q ' + (Number(n) || 0).toLocaleString('es-GT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fF = f => { if (!f) return ''; const p = f.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
+const fP = n => (n * 100).toLocaleString('es-GT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %';
+function fT(min) {
+  if (min == null) return '−';
+  const m = Math.round(min); if (m < 60) return m + ' min';
+  const hh = Math.floor(m / 60), mm = m % 60;
+  if (hh < 24) return hh + ' h' + (mm ? ' ' + mm + ' min' : '');
+  const d = Math.floor(hh / 24), rh = hh % 24; return d + ' d' + (rh ? ' ' + rh + ' h' : '');
+}
+
+let S = { pin: null, hoy: '' }, DATOS = new Map(), ROWS = [], TOKEN = 0;
+async function api(accion, datos) {
+  let r;
+  try {
+    r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ accion, pin: S.pin }, datos || {})) });
+    r = await r.json();
+  } catch (e) { throw { codigo: 'RED', mensaje: 'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.' }; }
+  if (!r.ok) {
+    if (['PIN_INVALIDO', 'PIN_REQUERIDO', 'PIN_BLOQUEADO'].includes(r.codigo)) { store('pin', null); mostrarGate(r.mensaje); }
+    throw r;
+  }
+  return r;
+}
+
+/* ───── Entrada con PIN (el mismo de la captura) ───── */
+function mostrarGate(error) { $('app').hidden = true; $('gate').hidden = false; $('gerr').hidden = !error; $('gerr').textContent = error || ''; $('pin').value = ''; $('pin').focus(); }
+async function entrar(pin, recordar) {
+  S.pin = pin;
+  const r = await api('inicio'); S.hoy = r.hoy;
+  if (recordar) store('pin', pin);
+  $('gate').hidden = true; $('app').hidden = false;
+  armar();
+}
+$('entrar').onclick = async () => { const b = $('entrar'); b.disabled = true; try { await entrar($('pin').value.trim(), true); } catch (e) { if (!$('gate').hidden) { $('gerr').hidden = false; $('gerr').textContent = e.mensaje || 'No se pudo entrar.'; } } b.disabled = false; };
+$('pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('entrar').click(); });
+$('salir').onclick = () => { store('pin', null); S.pin = null; DATOS.clear(); mostrarGate(); };
+
+/* ───── Filtros ───── */
+function armar() {
+  const y = Number(S.hoy.slice(0, 4)), m = Number(S.hoy.slice(5, 7)), ops = [];
+  for (let a = y; a >= ANIO_MIN; a--) for (let k = (a === y ? m : 12); k >= 1; k--) ops.push(h('option', { value: a + '-' + String(k).padStart(2, '0') }, MESES[k - 1] + ' ' + a));
+  $('f_mes').replaceChildren(...ops); $('f_mes').value = S.hoy.slice(0, 7);
+  $('f_area').replaceChildren(h('option', { value: '' }, 'Todas las áreas'), ...AREAS.map(a => h('option', { value: a[0] }, a[1])), h('option', { value: SIN_AREA }, SIN_AREA));
+  $('f_est').replaceChildren(...[['', 'Todos'], ['__proceso', 'En proceso (abiertas)'], ['Finalizado', 'Finalizado'], ['En Reparacion', 'En reparación'], ['Stand-By', 'En espera (Stand-By)']].map(a => h('option', { value: a[0] }, a[1])));
+  $('f_dia').value = ''; $('b_dia').hidden = true;
+  cargar();
+}
+$('f_mes').onchange = () => { $('f_dia').value = ''; $('b_dia').hidden = true; cargar(); };
+$('f_dia').onchange = () => {
+  const d = $('f_dia').value; $('b_dia').hidden = !d;
+  if (d && d.slice(0, 7) !== $('f_mes').value) { if (![...$('f_mes').options].some(o => o.value === d.slice(0, 7))) { msg('Ese día queda fuera del rango disponible (desde enero de ' + ANIO_MIN + ').', 'warn'); $('f_dia').value = ''; $('b_dia').hidden = true; return; } $('f_mes').value = d.slice(0, 7); cargar(); } else pintar();
+};
+$('b_dia').onclick = () => { $('f_dia').value = ''; $('b_dia').hidden = true; pintar(); };
+['f_area', 'f_est', 'f_ord', 'f_rep'].forEach(i => $(i).onchange = pintar);
+let tq; $('f_q').addEventListener('input', () => { clearTimeout(tq); tq = setTimeout(pintar, 250); });
+
+async function cargar() {
+  const mes = $('f_mes').value, tk = ++TOKEN;
+  msg('Cargando ' + etiquetaMes(mes) + '…');
+  try {
+    let filas = DATOS.get(mes);
+    if (!filas) {
+      const [a, m] = mes.split('-'), ult = new Date(Number(a), Number(m), 0).getDate();
+      const r = await api('detalle', { desde: mes + '-01', hasta: mes + '-' + String(ult).padStart(2, '0') });
+      filas = r.filas || []; DATOS.set(mes, filas);
+    }
+    if (tk !== TOKEN) return;
+    ROWS = filas; msg(''); pintar();
+  } catch (e) {
+    if (tk !== TOKEN) return;
+    ROWS = []; pintar();
+    msg((e.mensaje || 'No se pudo cargar.') + (e.codigo && e.codigo !== 'RED' && !/PIN/.test(e.codigo) ? ' Si es la primera vez, falta publicar la actualización del servidor de Google que trae este detalle.' : ''), 'bad');
+  }
+}
+function etiquetaMes(k) { const [a, m] = k.split('-'); return MESES[Number(m) - 1] + ' ' + a; }
+
+/* ───── Cálculos ───── */
+function minutos(o) {
+  if (!o.fi || !o.ff) return null;
+  const a = new Date(o.fi + 'T' + (o.hi || '00:00') + ':00'), b = new Date(o.ff + 'T' + (o.hf || '00:00') + ':00');
+  const m = (b - a) / 60000; return isFinite(m) && m >= 0 ? m : null;
+}
+const areaDe = o => AREA_NOM[o.tipo] ? o.tipo : SIN_AREA;
+const nomArea = k => AREA_NOM[k] || k;
+const enProceso = o => o.estado !== 'Finalizado';
+function mediana(a) { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+function filtradas() {
+  const dia = $('f_dia').value, ar = $('f_area').value, es = $('f_est').value, q = $('f_q').value.trim().toLowerCase(), sr = $('f_rep').checked;
+  return ROWS.filter(o => (!dia || o.fi === dia) && (!ar || areaDe(o) === ar) && (!es || (es === '__proceso' ? enProceso(o) : o.estado === es)) && (!sr || o.lineas > 0)
+    && (!q || String(o.ot).includes(q) || String(o.unidad || '').toLowerCase().includes(q)));
+}
+function agregar(L) {
+  const mins = L.map(minutos).filter(m => m != null), cos = L.reduce((a, o) => a + (Number(o.costo) || 0), 0), conRep = L.filter(o => o.lineas > 0);
+  return { n: L.length, fin: L.filter(o => o.estado === 'Finalizado').length, tot: mins.reduce((a, b) => a + b, 0), med: mediana(mins), nm: mins.length, costo: cos, conRep: conRep.length };
+}
+
+/* ───── Pintar ───── */
+function pintar() {
+  const L = filtradas(), T = agregar(L), dia = $('f_dia').value, per = dia ? fF(dia) : etiquetaMes($('f_mes').value);
+  const tile = (k, v, s, c) => h('div', { class: 'tile' + (c ? ' ' + c : '') }, h('div', { class: 'k' }, k), h('div', { class: 'v' }, v), h('div', { class: 's' }, s || ''));
+  $('tiles').replaceChildren(
+    tile('OT', fN(T.n), per + ' · ' + fN(T.fin) + ' finalizadas'),
+    tile('Tiempo total de reparación', fT(T.tot), 'suma de las ' + fN(T.nm) + ' OT con inicio y fin válidos'),
+    tile('Tiempo mediano por OT', fT(T.med), 'la mitad de las OT tardó menos que esto'),
+    tile('Costo de repuestos (con IVA)', fQ(T.costo), T.conRep ? fQ(T.costo / T.conRep) + ' por OT con repuestos' : 'sin repuestos cargados'),
+    tile('OT con repuestos', fN(T.conRep), T.n ? fP(T.conRep / T.n) + ' de las OT' : ''));
+  const por = new Map(); L.forEach(o => { const a = areaDe(o); if (!por.has(a)) por.set(a, []); por.get(a).push(o); });
+  const orden = [...AREAS.map(a => a[0]), SIN_AREA].filter(a => por.has(a));
+  $('ar_sub').textContent = L.length ? 'Cada área con sus OT, el tiempo que tomó repararlas y lo que se sacó de bodega.' : 'No hay OT con estos filtros.';
+  const filas = orden.map(a => ({ a, ...agregar(por.get(a)) }));
+  $('ar_tab').replaceChildren(L.length ? h('table', null, h('thead', null, h('tr', null, ['Área', 'OT', 'Finalizadas', 'Tiempo total', 'Mediana', 'Repuestos (con IVA)', 'Por OT con repuestos'].map((t, i) => h('th', { class: i ? 'n' : '' }, t)))),
+    h('tbody', null, filas.map(f => h('tr', null, h('td', null, h('b', null, nomArea(f.a))), h('td', { class: 'n' }, fN(f.n)), h('td', { class: 'n' }, fN(f.fin)), h('td', { class: 'n' }, fT(f.tot)), h('td', { class: 'n' }, fT(f.med)), h('td', { class: 'n' }, fQ(f.costo)), h('td', { class: 'n' }, f.conRep ? fQ(f.costo / f.conRep) : '−'))))) : '');
+  const mx = Math.max(1, ...filas.map(f => f.costo));
+  $('ar_bar').replaceChildren(...(T.costo > 0 ? [h('p', { class: 'sub', style: 'margin:0' }, 'Impacto económico de repuestos por área')] : []), ...(T.costo > 0 ? filas.map(f => h('div', { class: 'nivel' }, h('span', null, nomArea(f.a)), h('div', { class: 'track' }, h('div', { class: 'fill', style: 'width:' + (f.costo / mx * 100) + '%' })), h('span', { class: 'n' }, fQ(f.costo) + ' · ' + fP(f.costo / T.costo)))) : []));
+  const ord = $('f_ord').value, cmp = { fecha: (a, b) => (b.fi + (b.hi || '')).localeCompare(a.fi + (a.hi || '')) || b.ot - a.ot, costo: (a, b) => (b.costo || 0) - (a.costo || 0), tiempo: (a, b) => (minutos(b) ?? -1) - (minutos(a) ?? -1) }[ord];
+  $('areas').replaceChildren(...orden.map((a, i) => bloqueArea(a, por.get(a).slice().sort(cmp), orden.length === 1 || i === 0 && L.length < 400)));
+}
+function bloqueArea(a, L, abierto) {
+  const T = agregar(L);
+  const det = h('details', { class: 'area' }, h('summary', null, nomArea(a), h('small', null, fN(T.n) + ' OT · ' + fT(T.tot) + ' de reparación · ' + fQ(T.costo) + ' en repuestos')), h('div'));
+  if (abierto) det.open = true;
+  let ver = FILAS_AREA;
+  const dib = () => {
+    const cuerpo = det.lastChild;
+    cuerpo.replaceChildren(h('div', { class: 'scroll' }, h('table', null,
+      h('thead', null, h('tr', null, ['OT', 'Inicio', 'Unidad', 'Estado', 'Tiempo de reparación', 'Repuestos (con IVA)', 'Qué se hizo'].map((t, i) => h('th', { class: i >= 4 && i <= 5 ? 'n' : '' }, t)))),
+      h('tbody', null, L.slice(0, ver).map(o => filaOT(o))))),
+      L.length > ver ? h('p', null, h('button', { class: 'btn sec sm', onclick: () => { ver += FILAS_AREA; dib(); } }, 'Ver más (' + (L.length - ver) + ' restantes)')) : '');
+  };
+  let hecho = false; det.addEventListener('toggle', () => { if (det.open && !hecho) { hecho = true; dib(); } }); if (abierto) { hecho = true; dib(); }
+  return det;
+}
+function filaOT(o) {
+  const m = minutos(o), abierta = enProceso(o), cols = 7;
+  let sub = null;
+  const estado = o.estado === 'Finalizado' ? ['fin', 'Finalizado'] : o.estado === 'Stand-By' ? ['sb', 'En espera'] : ['rep', 'En reparación'];
+  const tr = h('tr', null, h('td', null, h('b', null, o.ot)), h('td', null, fF(o.fi) + (o.hi ? ' ' + o.hi : '')), h('td', null, o.unidad || '−'), h('td', null, h('span', { class: 'tag' }, estado[1])),
+    h('td', { class: 'n' }, m != null ? fT(m) : abierta ? h('span', { class: 'mut' }, 'en curso') : h('span', { class: 'warn', title: 'Fechas incompletas o incoherentes' }, 'revisar')),
+    h('td', { class: 'n' }, o.lineas > 0 ? h('button', { class: 'link', title: 'Ver los repuestos', onclick: async () => {
+      if (sub) { sub.remove(); sub = null; return; }
+      sub = h('tr', { class: 'sub-row' }, h('td', { colspan: cols }, 'Cargando repuestos…')); tr.after(sub);
+      try { const r = await api('buscar', { ot: o.ot }); const rp = r.repuestos || [];
+        sub.firstChild.replaceChildren(h('table', null, h('thead', null, h('tr', null, ['Fecha', 'Código', 'Descripción', 'Cant.', 'Costo unit.', 'Total'].map((t, i) => h('th', { class: i > 2 ? 'n' : '' }, t)))),
+          h('tbody', null, rp.map(x => h('tr', null, h('td', null, fF(x.fecha)), h('td', null, x.codigo), h('td', null, x.descripcion), h('td', { class: 'n' }, x.cantidad), h('td', { class: 'n' }, fQ(x.costo)), h('td', { class: 'n' }, fQ(x.cantidad * x.costo))))))); }
+      catch (e) { sub.firstChild.textContent = e.mensaje || 'No se pudieron cargar.'; }
+    } }, fQ(o.costo) + ' (' + o.lineas + ')') : h('span', { class: 'mut' }, '−')),
+    h('td', { style: 'min-width:200px;color:var(--ink2)' }, (o.reporte || '').slice(0, 140)));
+  return tr;
+}
+
+/* ───── Descargar lo filtrado ───── */
+$('b_csv').onclick = () => {
+  const L = filtradas().slice().sort((a, b) => (a.fi + (a.hi || '')).localeCompare(b.fi + (b.hi || '')));
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const filas = [['OT', 'Área', 'Fecha inicio', 'Hora inicio', 'Fecha fin', 'Hora fin', 'Unidad', 'Estado', 'Minutos de reparación', 'Líneas de repuesto', 'Costo repuestos con IVA', 'Reporte']].concat(L.map(o => [o.ot, nomArea(areaDe(o)), o.fi, o.hi, o.ff, o.hf, o.unidad, o.estado, minutos(o) == null ? '' : Math.round(minutos(o)), o.lineas || 0, (Number(o.costo) || 0).toFixed(2), o.reporte]));
+  const blob = new Blob(['﻿' + filas.map(f => f.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: 'OT_detalle_' + ($('f_dia').value || $('f_mes').value) + '.csv' }); document.body.append(a); a.click(); a.remove();
+};
+
+(async () => {
+  const pin = store('pin');
+  if (pin) { try { await entrar(pin, true); return; } catch (e) { } }
+  mostrarGate();
+})();
+</script>
+</body>
+</html>
