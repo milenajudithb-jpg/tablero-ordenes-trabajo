@@ -174,6 +174,14 @@ table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:7px 8px
       <div class="acts"><button class="btn" id="x_ok" hidden>Subir OT</button></div>
       <p class="sub" id="x_hoja"></p>
     </div>
+    <div class="card">
+      <h2>Repuestos desde la descarga de bodega</h2>
+      <p class="sub">Elige el archivo «Movimiento Bodegas» tal como lo descargas (de un día o de varios). Se toman las salidas que traen el número de OT en la columna Observaciones, con su costo con IVA. Lo que ya estaba cargado no se duplica, así que puedes subir el mismo archivo otra vez sin problema.</p>
+      <p><input type="file" id="b_file" accept=".xls,.xlsx"></p>
+      <div id="b_msg" hidden></div><div class="bar" id="b_bar" hidden><i></i></div>
+      <div id="b_prev" class="scroll" style="max-height:230px"></div>
+      <div class="acts"><button class="btn" id="b_ok" hidden>Cargar repuestos</button></div>
+    </div>
   </section>
 </main>
 </div>
@@ -579,6 +587,63 @@ $('x_ok').onclick = async () => {
     msg('x_msg', 'ok', 'Listo: ' + nu.toLocaleString('es-GT') + ' OT nuevas y ' + ac.toLocaleString('es-GT') + ' actualizadas. El tablero ya muestra los datos de la base.'); XL = null; $('x_ok').hidden = true; refrescar();
   } catch (e) { msg('x_msg', 'bad', 'Se procesaron ' + n + ' antes del error: ' + (e.mensaje || e) + '. Vuelve a elegir el archivo y sube las que faltan.'); }
   $('x_ok').disabled = false;
+};
+
+/* ───────── Repuestos desde la descarga de bodega ───────── */
+let BOD = null;
+const sinAcento = v => String(v == null ? '' : v).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+function otDeObs(v) {
+  const t = String(v == null ? '' : v).trim();
+  let m = /^0*(\d{4,6})$/.exec(t); if (m) return Number(m[1]);
+  m = /\bOT\s*[#:.\-]?\s*0*(\d{4,6})\b/i.exec(t); if (m) return Number(m[1]);
+  m = /\b(?:correctivo|preventivo)\s+0*(\d{4,6})\b/i.exec(t); return m ? Number(m[1]) : 0;
+}
+const claveRep = (f, ot, cod, cant, cos) => [f, ot, cod, Number(cant), (Math.round(Number(cos) * 100) / 100).toFixed(2)].join('|');
+function leerBodega(rows) {
+  const hi = rows.findIndex(r => r.some(c => sinAcento(c) === 'tipo movimiento'));
+  if (hi < 0) throw new Error('No reconozco el archivo: no encuentro la columna «Tipo Movimiento». Usa la descarga «Movimiento Bodegas» tal como sale.');
+  const hd = rows[hi].map(sinAcento), col = {};
+  [['fecha', 'fecha movimiento'], ['tipo', 'tipo movimiento'], ['art', 'articulo'], ['cant', 'cantidad'], ['costo', 'precio con iva'], ['cod', 'codigo articulo'], ['obs', 'observaciones']].forEach(([k, n]) => { col[k] = hd.indexOf(n); if (col[k] < 0) throw new Error('Al archivo le falta la columna «' + n + '».'); });
+  const L = []; let salidas = 0, sinOT = 0, devol = 0;
+  rows.slice(hi + 1).forEach(r => {
+    const tipo = sinAcento(r[col.tipo]), ot = otDeObs(r[col.obs]);
+    if (tipo.indexOf('entrada por devol') === 0) { if (ot) devol++; return; }
+    if (tipo !== 'salida') return;
+    salidas++; if (!ot) { sinOT++; return; }
+    const cant = numero(r[col.cant]), cod = String(r[col.cod] == null ? '' : r[col.cod]).trim();
+    if (!(cant > 0) || !cod) return;
+    L.push({ fecha: serialFecha(r[col.fecha]), ot, codigo: cod, descripcion: String(r[col.art] == null ? '' : r[col.art]).replace(/\s+/g, ' ').trim(), cantidad: cant, costo: numero(r[col.costo]) });
+  });
+  return { lineas: L, salidas, sinOT, devol };
+}
+$('b_file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; const buf = f.arrayBuffer(); e.target.value = '';
+  msg('b_msg', '', 'Leyendo el archivo…'); $('b_ok').hidden = true; $('b_prev').replaceChildren(); BOD = null;
+  try {
+    if (!window.XLSX) await cargarScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+    const datos = await buf, wb = XLSX.read(datos, { type: 'array', sheets: 0 });
+    const r = leerBodega(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }));
+    const ya = {}; (await api('repClaves')).claves.forEach(k => { ya[k] = (ya[k] || 0) + 1; });
+    let dup = 0; const nuevas = r.lineas.filter(l => { const k = claveRep(l.fecha, l.ot, l.codigo, l.cantidad, l.costo); if (ya[k] > 0) { ya[k]--; dup++; return false; } return true; });
+    BOD = nuevas; const ots = new Set(r.lineas.map(l => l.ot)), tot = nuevas.reduce((a, l) => a + l.cantidad * l.costo, 0);
+    const aviso = (r.sinOT ? ' ' + r.sinOT.toLocaleString('es-GT') + ' salidas no traen número de OT (vales, DA, requisiciones) y no se cargan.' : '') + (r.devol ? ' ' + r.devol + ' devoluciones traen número de OT; todavía no se restan.' : '');
+    msg('b_msg', nuevas.length ? 'ok' : 'warn', 'El archivo tiene ' + r.salidas.toLocaleString('es-GT') + ' salidas; ' + r.lineas.length.toLocaleString('es-GT') + ' traen número de OT (' + ots.size + ' OT distintas). ' + (dup ? dup.toLocaleString('es-GT') + ' ya estaban cargadas. ' : '') + (nuevas.length ? 'Por cargar: ' + nuevas.length.toLocaleString('es-GT') + ' líneas por ' + money(tot) + ' con IVA.' : 'No hay nada nuevo por cargar.') + aviso);
+    if (nuevas.length) {
+      $('b_prev').replaceChildren(h('table', null, h('thead', null, h('tr', null, ['Fecha', 'OT', 'Código', 'Descripción', 'Cant.', 'Costo', 'Total'].map(t => h('th', null, t)))),
+        h('tbody', null, nuevas.slice(0, 8).map(l => h('tr', null, h('td', null, fmtF(l.fecha)), h('td', null, l.ot), h('td', null, l.codigo), h('td', null, l.descripcion), h('td', null, l.cantidad), h('td', null, money(l.costo)), h('td', null, money(l.cantidad * l.costo)))))),
+        nuevas.length > 8 ? h('p', { class: 'sub' }, 'Se muestran 8 de ' + nuevas.length + '.') : '');
+      $('b_ok').hidden = false;
+    }
+  } catch (er) { msg('b_msg', 'bad', er.mensaje || er.message); }
+};
+$('b_ok').onclick = async () => {
+  if (!BOD || !BOD.length) return; $('b_ok').disabled = true; $('b_bar').hidden = false; const bar = $('b_bar').firstChild; let n = 0, g = 0; const sin = new Set();
+  try {
+    for (let i = 0; i < BOD.length; i += 300) { const r = await api('importarRepuestos', { lineas: BOD.slice(i, i + 300) }); g += r.guardadas; (r.otSinRegistro || []).forEach(x => sin.add(x)); n = Math.min(BOD.length, i + 300); bar.style.width = (100 * n / BOD.length) + '%'; msg('b_msg', '', 'Cargando… ' + n.toLocaleString('es-GT') + ' de ' + BOD.length.toLocaleString('es-GT')); }
+    msg('b_msg', sin.size ? 'warn' : 'ok', 'Listo: ' + g.toLocaleString('es-GT') + ' líneas de repuestos cargadas.' + (sin.size ? ' Estas OT aún no están registradas: ' + [...sin].slice(0, 20).join(', ') + (sin.size > 20 ? '…' : '') + '. Sube el Excel de OT para que cuenten en el tablero.' : ' Ya aparecen en «Detalle por OT» y en el tablero.'));
+    BOD = null; $('b_ok').hidden = true; $('b_prev').replaceChildren(); RES_CACHE.clear();
+  } catch (e) { msg('b_msg', 'bad', (g ? g + ' líneas ya se cargaron antes del error. ' : '') + (e.mensaje || e) + ' Vuelve a elegir el archivo: lo ya cargado no se duplica.'); }
+  $('b_ok').disabled = false;
 };
 
 /* ───────── Arranque ───────── */
