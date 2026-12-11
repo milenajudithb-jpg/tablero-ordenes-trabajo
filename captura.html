@@ -147,6 +147,7 @@ table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:7px 8px
         <div class="f"><label for="r_anio">Año</label><select id="r_anio"></select></div>
         <div class="f"><label for="r_mes">Mes</label><select id="r_mes"></select></div>
         <div class="f"><label for="r_est">Estado</label><select id="r_est"></select></div>
+        <div class="f"><label for="r_rep">Repuestos</label><select id="r_rep"></select></div>
         <div class="f w2"><label for="r_f">Buscar (OT, unidad, piloto, mecánico, reporte)</label><input id="r_f"></div>
       </div>
       <div class="acts"><button class="btn sec" id="r_xls">Descargar en Excel</button></div>
@@ -466,6 +467,18 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
 let RES = [], RES_PERIODO = '', RES_TOKEN = 0, RES_VER = 300;
 const RES_ANIO_MIN = 2026, RES_PASO = 300, RES_TTL = 60000, RES_CACHE = new Map();
 const RES_ESTADOS = [['', 'Todos'], ['__proceso', 'En proceso (abiertas)'], ['Finalizado', 'Finalizado'], ['En Reparacion', 'En Reparación'], ['Stand-By', 'Stand-By']];
+const RES_REPS = [['', 'Todas'], ['sin', 'Sin repuestos registrados'], ['con', 'Con repuestos']];
+let REP_OTS = null, REP_T = 0;
+/* OT que ya tienen al menos una línea de repuesto (la OT va en la 2.ª parte de cada clave). Se pide solo al usar el filtro. */
+async function cargarRepOTs() {
+  if (REP_OTS && Date.now() - REP_T < RES_TTL) return true;
+  msg('rs_msg', '', 'Revisando los repuestos registrados…');
+  try {
+    const r = await api('repClaves');
+    REP_OTS = new Set(r.claves.map(k => k.split('|')[1])); REP_T = Date.now();
+    msg('rs_msg', '', ''); return true;
+  } catch (e) { msg('rs_msg', 'bad', e.mensaje || 'No se pudieron revisar los repuestos.'); return false; }
+}
 function armarRes() {
   const hoy = S.d.hoy, y = Number(hoy.slice(0, 4)), ys = []; for (let a = y; a >= RES_ANIO_MIN; a--) ys.push(a);
   if (!ys.length) ys.push(y);
@@ -473,9 +486,11 @@ function armarRes() {
   $('r_mes').replaceChildren(h('option', { value: '' }, 'Todo el año'), ...MESES.map((m, i) => h('option', { value: String(i + 1).padStart(2, '0') }, m)));
   $('r_mes').value = hoy.slice(5, 7);
   $('r_est').replaceChildren(...RES_ESTADOS.map(([v, t]) => h('option', { value: v }, t)));
+  $('r_rep').replaceChildren(...RES_REPS.map(([v, t]) => h('option', { value: v }, t)));
   cargarRes();
 }
 async function cargarRes() {
+  if ($('r_rep').value) await cargarRepOTs();
   const a = $('r_anio').value, m = $('r_mes').value, clave = a + '-' + m, token = ++RES_TOKEN;
   RES_VER = RES_PASO;
   const periodo = m ? MESES[Number(m) - 1] + ' ' + a : a;
@@ -492,9 +507,10 @@ async function cargarRes() {
   } catch (e) { if (token === RES_TOKEN) msg('rs_msg', 'bad', e.mensaje || 'No se pudo cargar.'); }
 }
 function filtrarRes() {
-  const q = $('r_f').value.trim().toLowerCase(), est = $('r_est').value;
+  const q = $('r_f').value.trim().toLowerCase(), est = $('r_est').value, rep = $('r_rep').value;
   return RES.filter(o => {
     if (est === '__proceso' ? o.estado === 'Finalizado' : est && o.estado !== est) return false;
+    if (rep && REP_OTS && (rep === 'sin') === REP_OTS.has(String(o.ot))) return false;
     return !q || [o.ot, o.unidad, o.piloto, o.reporte, o.mec1, o.mec2, o.estado].join(' ').toLowerCase().includes(q);
   });
 }
@@ -510,6 +526,7 @@ function pintarRes() {
 }
 $('r_anio').onchange = cargarRes; $('r_mes').onchange = cargarRes;
 $('r_est').onchange = () => { RES_VER = RES_PASO; pintarRes(); };
+$('r_rep').onchange = async () => { if ($('r_rep').value && !(await cargarRepOTs())) $('r_rep').value = ''; RES_VER = RES_PASO; pintarRes(); };
 let RES_DEB; $('r_f').addEventListener('input', () => { clearTimeout(RES_DEB); RES_DEB = setTimeout(() => { RES_VER = RES_PASO; pintarRes(); }, 150); });
 $('r_xls').onclick = async () => {
   if (!RES.length) return toast('No hay OT en este periodo.');
