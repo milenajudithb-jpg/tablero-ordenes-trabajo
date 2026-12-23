@@ -33,12 +33,14 @@ tr.g{cursor:pointer}tr.g:hover td,tr.det td{background:#eef4fc}
 <main>
 <section class="card">
   <h2>Carga tus dos archivos</h2>
-  <p class="sub">Se leen en tu equipo y no se envían a ningún servidor. No necesitas escribir la OT en Observaciones.</p>
-  <div class="row">
+  <p class="sub" id="ayuda">Escribe tu PIN para ver los últimos datos publicados.</p>
+  <div class="row" id="gate" style="margin-bottom:10px"><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></label><button id="entrar">Entrar</button></div>
+  <p id="publicado" style="margin:0 0 10px;font-weight:700"></p>
+  <div class="row" id="carga" hidden>
     <label>Excel de órdenes de trabajo<input type="file" id="f_ot" accept=".xlsx,.xls"></label>
     <label>Salidas de repuestos<input type="file" id="f_sal" accept=".xlsx,.xls"></label>
-    <label id="l_mes" hidden>Mes<select id="mes"></select></label>
   </div>
+  <div class="row" style="margin-top:10px"><label id="l_mes" hidden>Mes<select id="mes"></select></label><button id="act" hidden>Ver lo más reciente</button><button id="salir" hidden>Salir</button></div>
   <p class="sub" id="estado" style="margin:10px 0 0" role="status"></p>
 </section>
 <div id="res" hidden style="display:grid;gap:16px">
@@ -146,7 +148,8 @@ function agrupar(mes){
   }).sort((a,b)=>b.total-a.total);
   return {sal,corte,del:OT.filter(o=>o.fi.startsWith(mes)&&o.fi<=corte),raiz};
 }
-const meta=(k,d)=>{try{const v=localStorage.getItem('meta_'+k);return v===null?d:+v}catch(e){return d}};
+let METAS={};
+const meta=(k,d)=>{try{const v=localStorage.getItem('meta_'+k);if(v!==null)return +v}catch(e){}return METAS[k]??d};
 function minutos(o){if(!o.ff||o.hi==null||o.hf==null)return null;const m=(Date.parse(o.ff)-Date.parse(o.fi))/6e4+o.hf-o.hi;return m>=0?m:null}
 
 function pintar(){
@@ -200,19 +203,60 @@ $('xls').onclick=()=>{
   [['Por unidad y día',res,[12,22,20,26,8,14,80]],['Detalle',det,[12,22,20,26,10,12,50,9,14,40]]].forEach(([n,a,w])=>{const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)});
   XLSX.writeFile(wb,'Control_taller_'+$('mes').value+'.xlsx');
 };
+const API_URL='https://script.google.com/macros/s/AKfycbzidXNiY79btdnniZBrz42rVfpFXcEBzSosGYgTzSgSoW4phNv0s61iHe26M-LxNrbS-w/exec';
+let PIN=null,NUEVO={};
+const guardado=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){return null}};
+async function api(accion,extra){
+  let r;
+  try{r=await (await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({accion,pin:PIN,...extra})})).json()}
+  catch(e){throw new Error('No hay conexión con el servidor.')}
+  if(!r.ok){const e=new Error(r.mensaje||'No se pudo completar.');e.codigo=r.codigo;throw e}
+  return r;
+}
+function mostrar(){
+  const ms=[...new Set(SAL.map(l=>l.fecha.slice(0,7)))].sort().reverse(),antes=$('mes').value;
+  $('mes').innerHTML=ms.map(m=>`<option value="${m}">${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('');
+  if(ms.includes(antes))$('mes').value=antes;
+  $('l_mes').hidden=false;$('res').hidden=false;pintar();
+}
+async function traer(){
+  $('estado').textContent='Buscando los últimos datos…';
+  try{
+    const r=await api('leerControl');
+    $('gate').hidden=true;$('act').hidden=$('salir').hidden=false;$('carga').hidden=r.rol!=='admin';guardado('pin',PIN);
+    $('ayuda').textContent=r.rol==='admin'?'Al elegir los dos archivos se publican solos para quien entre con su PIN.':'Estos son los últimos datos publicados.';
+    if(r.datos){const d=JSON.parse(r.datos);OT=d.ot;SAL=d.sal;METAS=d.metas||{};$('publicado').textContent='Publicado: '+r.actualizado;mostrar()}
+    else $('publicado').textContent='Todavía no hay datos publicados.';
+    $('estado').textContent='';
+  }catch(e){
+    $('estado').textContent=e.message;
+    if(/^PIN/.test(e.codigo||'')){guardado('pin',null);$('gate').hidden=false}
+  }
+}
+async function publicar(){
+  $('estado').textContent='Publicando los datos…';
+  const desde=mas(SAL.reduce((a,l)=>l.fecha<a?l.fecha:a,'9999-12-31'),-31),metas={};
+  [['resp',90],['r24',85],['ab',0],['rep',20]].forEach(([k,d])=>metas[k]=meta(k,d));
+  try{
+    const r=await api('guardarControl',{datos:JSON.stringify({ot:OT.filter(o=>o.fi>=desde).map(({cs,...o})=>o),sal:SAL.map(({cs,...l})=>l),metas})});
+    $('publicado').textContent='Publicado: '+r.actualizado;$('estado').textContent='Listo: quien entre con su PIN ya ve estos datos.';
+  }catch(e){$('estado').textContent='Se ve en tu pantalla, pero NO se publicó: '+e.message}
+}
 async function cargar(tipo,input){
   const f=input.files[0];if(!f)return;
   $('estado').textContent='Leyendo '+f.name+'…';await new Promise(r=>setTimeout(r,30));
   try{
-    if(tipo==='ot')OT=await leerOT(f);else SAL=await leerSal(f);
-    if(!OT||!SAL){$('estado').textContent='Listo. Falta elegir el otro archivo.';return}
-    const ms=[...new Set(SAL.map(l=>l.fecha.slice(0,7)))].sort().reverse();
-    $('mes').innerHTML=ms.map(m=>`<option value="${m}">${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('');
-    $('l_mes').hidden=false;$('res').hidden=false;pintar();
-    $('estado').textContent='';
-  }catch(e){$('estado').textContent='No se pudo leer: '+e.message;$('res').hidden=true}
+    if(tipo==='ot'){OT=await leerOT(f);NUEVO.ot=1}else{SAL=await leerSal(f);NUEVO.sal=1}
+    if(!NUEVO.ot||!NUEVO.sal){$('estado').textContent='Listo. Falta elegir el otro archivo para publicar.';return}
+    mostrar();await publicar();
+  }catch(e){$('estado').textContent='No se pudo leer: '+e.message;input.value=''}
 }
 $('f_ot').onchange=e=>cargar('ot',e.target);$('f_sal').onchange=e=>cargar('sal',e.target);
+$('entrar').onclick=()=>{PIN=$('pin').value.trim();$('pin').value='';traer()};
+$('pin').onkeydown=e=>{if(e.key==='Enter')$('entrar').click()};
+$('act').onclick=traer;
+$('salir').onclick=()=>{guardado('pin',null);location.reload()};
+PIN=guardado('pin');if(PIN)traer();
 </script>
 </body>
 </html>
