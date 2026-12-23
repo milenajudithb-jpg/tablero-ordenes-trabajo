@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Control de Taller · TRANSDA S.A.</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#172433;font:14px/1.45 Arial,Helvetica,sans-serif}
+header{background:#335379;color:#fff;padding:16px 20px}h1{font-size:19px;margin:0}header p{margin:2px 0 0;font-size:12.5px;opacity:.85}
+main{max-width:1100px;margin:0 auto;padding:18px 14px 50px;display:grid;gap:16px}main>*{min-width:0}
+.card{background:#fff;border:1px solid #dde3ea;border-radius:10px;padding:16px 18px}h2{font-size:15px;margin:0 0 8px}
+.sub{color:#5d6b7a;font-size:12.5px;margin:0 0 10px}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#5d6b7a}
+input,select,button{font:inherit;padding:8px 10px;border:1px solid #cfd8e2;border-radius:8px;background:#fff;color:#172433}
+button{background:#1f5fae;color:#fff;border:0;cursor:pointer;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid #dde3ea;border-top:5px solid #1a7f4b;border-radius:10px;padding:14px}
+.kpi.mal{border-top-color:#b42318}.kpi.medio{border-top-color:#c27a0e}
+.kpi b{display:block;font-size:30px;line-height:1.2}.kpi .q{font-weight:700}.kpi .m{font-size:12px;color:#5d6b7a;margin-top:4px}
+.meta{display:flex;gap:6px;align-items:center;font-size:12px;color:#5d6b7a;margin-top:8px}.meta input{width:70px;padding:3px 6px}
+.franja{display:flex;height:22px;border-radius:6px;overflow:hidden}.ley{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:12.5px}
+.ley i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:7px 8px;border-bottom:1px solid #e6ebf0;text-align:left;vertical-align:top}
+th{font-size:12px;color:#5d6b7a}.n{text-align:right;white-space:nowrap}.scroll{overflow:auto}
+tr.g{cursor:pointer}tr.g:hover td,tr.det td{background:#eef4fc}
+.tag{font-size:11.5px;border-radius:5px;padding:2px 7px;color:#fff;white-space:nowrap}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Control de Taller · TRANSDA S.A.</h1><p>Repuestos agrupados por unidad y día, cruzados con las órdenes de trabajo</p></header>
+<main>
+<section class="card">
+  <h2>Carga tus dos archivos</h2>
+  <p class="sub">Se leen en tu equipo y no se envían a ningún servidor. No necesitas escribir la OT en Observaciones.</p>
+  <div class="row">
+    <label>Excel de órdenes de trabajo<input type="file" id="f_ot" accept=".xlsx,.xls"></label>
+    <label>Salidas de repuestos<input type="file" id="f_sal" accept=".xlsx,.xls"></label>
+    <label id="l_mes" hidden>Mes<select id="mes"></select></label>
+  </div>
+  <p class="sub" id="estado" style="margin:10px 0 0" role="status"></p>
+</section>
+<div id="res" hidden style="display:grid;gap:16px">
+  <section class="kpis" id="kpis"></section>
+  <section class="card"><h2>¿Cuánto de lo que salió de bodega tiene orden de trabajo?</h2><div id="franja"></div></section>
+  <section class="card">
+    <h2>Repuestos por unidad y día</h2>
+    <div class="row" style="margin-bottom:10px">
+      <label>Situación<select id="sit"></select></label>
+      <label>Buscar unidad, OT o repuesto<input id="q" type="search"></label>
+      <button id="xls">Descargar en Excel</button>
+    </div>
+    <p class="sub" id="cuenta"></p>
+    <div class="scroll" id="tabla"></div>
+  </section>
+  <section class="card"><h2>Repuestos que se repiten en la misma unidad</h2><p class="sub">Mismo código RE entregado a la misma unidad en dos o más días del mes. Revisa si fue falla repetida, mala calidad o salida duplicada.</p><div class="scroll" id="rep" style="max-height:340px"></div></section>
+  <section class="card" id="c_err" hidden><h2>Datos por corregir en el Excel de OT</h2><div id="err"></div></section>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const Q=n=>'Q '+Number(n||0).toLocaleString('es-GT',{minimumFractionDigits:2,maximumFractionDigits:2});
+const P=n=>(n*100).toLocaleString('es-GT',{maximumFractionDigits:1})+' %';
+const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const SIT={ok:['Con OT ese día','#1a7f4b'],varias:['Varias OT ese día','#1f5fae'],cerca:['OT un día antes o después','#c27a0e'],sin:['Sin OT','#b42318'],nou:['Sin unidad identificada','#7b8794']};
+const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+const dmy=s=>s?s.split('-').reverse().join('/'):'';
+let OT=null,SAL=null,G=[],VIS=[];
+
+function fecha(v){
+  if(typeof v==='number'&&v>40000&&v<60000)return new Date(Math.round((Math.floor(v)-25569)*864e5)).toISOString().slice(0,10);
+  const m=/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/.exec(String(v||''));return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):'';
+}
+function minDia(v){if(typeof v==='number')return Math.round((v%1)*1440);const m=/^(\d{1,2}):(\d{2})/.exec(String(v||''));return m?m[1]*60+ +m[2]:null}
+const mas=(s,n)=>new Date(Date.parse(s+'T12:00:00Z')+n*864e5).toISOString().slice(0,10);
+function unidades(s){
+  const t=String(s||'').toUpperCase(),o=new Set();
+  for(const m of t.matchAll(/(?<![A-Z0-9])ER\s*-?\s*0*(\d{1,3})(?!\d)/g))o.add('ER'+ +m[1]);
+  for(const m of t.matchAll(/(?<![A-Z0-9])C\s*-?\s*0*(\d{1,3})(?!\d)/g))o.add('C'+ +m[1]);
+  for(const m of t.matchAll(/(?<![A-Z0-9])([A-Z])\s*-?\s*(\d{3})\s*([A-Z]{3})(?![A-Z0-9])/g))o.add(m[1]+m[2]+m[3]);
+  return [...o];
+}
+function otEnObs(v){
+  const t=String(v||'').trim(),m=/^0*(\d{4,6})$/.exec(t)||/\bOT\s*[#:.\-]?\s*0*(\d{4,6})\b/i.exec(t)||/\b(?:correctivo|preventivo)\s+0*(\d{4,6})\b/i.exec(t);
+  return m?+m[1]:0;
+}
+async function filas(file,clave){
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+  for(const n of wb.SheetNames){
+    const r=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});
+    const i=r.slice(0,10).findIndex(x=>x.some(c=>norm(c)===clave));
+    if(i>=0){const hd=r[i].map(norm);return {r:r.slice(i+1),col:(n,opc)=>{const j=hd.indexOf(n);if(j<0&&!opc)throw new Error('Falta la columna «'+n+'».');return j}}}
+  }
+  throw new Error('No encuentro la columna «'+clave+'». Revisa que sea el archivo correcto.');
+}
+async function leerOT(file){
+  const {r,col}=await filas(file,'orden de trabajo');
+  const c={ot:col('orden de trabajo'),u:col('unidad.'),rep:col('reporte trabajo'),fi:col('fecha inicio'),hi:col('hora inicio'),ff:col('fecha fin'),hf:col('hora fin'),tipo:col('tipo'),est:col('estado1')};
+  const m=new Map();
+  r.forEach(x=>{
+    const ot=+x[c.ot];if(!(ot>0))return;
+    const fi=fecha(x[c.fi])||fecha(x[c.hi]);if(!fi)return;
+    const h=fecha(x[c.hf]),f=fecha(x[c.ff]),malFin=!!(h&&f&&Math.abs(Date.parse(h)-Date.parse(f))>300*864e5);
+    const o={ot,fi,malFin,ff:f||h,hi:minDia(x[c.hi]),hf:minDia(x[c.hf]),unidad:String(x[c.u]).trim().toUpperCase(),rep:String(x[c.rep]).trim(),tipo:String(x[c.tipo]).trim(),estado:String(x[c.est]).trim()};
+    const k=ot+'|'+fi+'|'+o.unidad,a=m.get(k);
+    if(!a||o.estado==='Finalizado'||a.estado!=='Finalizado')m.set(k,o);
+  });
+  return [...m.values()];
+}
+async function leerSal(file){
+  const {r,col}=await filas(file,'tipo movimiento');
+  const c={f:col('fecha movimiento'),t:col('tipo movimiento'),env:col('numero envio',1),cod:col('codigo bodega',1),art:col('articulo'),cant:col('cantidad'),tot:col('total con iva'),veh:col('vehiculo'),obs:col('observaciones')};
+  if(c.cod<0)c.cod=col('codigo articulo');
+  return r.filter(x=>norm(x[c.t])==='salida').map(x=>({fecha:fecha(x[c.f]),env:x[c.env]??'',cod:String(x[c.cod]).trim(),art:String(x[c.art]).replace(/\s+/g,' ').trim(),cant:+x[c.cant]||0,total:+x[c.tot]||0,veh:String(x[c.veh]).trim(),obs:String(x[c.obs]).trim()})).filter(l=>l.fecha);
+}
+
+/* Une cabezal y cisterna que aparecen juntos (C29 y ER75) para que sean la misma unidad. */
+function agrupar(mes){
+  const sal=SAL.filter(l=>l.fecha.startsWith(mes)),corte=sal.reduce((a,l)=>l.fecha>a?l.fecha:a,'');
+  const desde=mas(mes+'-01',-31);
+  const ots=OT.filter(o=>o.fi>=desde&&o.fi<=corte);
+  const padre=new Map(),raiz=x=>{while(padre.has(x))x=padre.get(x);return x};
+  const unir=cs=>cs.slice(1).forEach(y=>{const a=raiz(y),b=raiz(cs[0]);if(a!==b)padre.set(a,b)});
+  ots.forEach(o=>{o.cs=unidades(o.unidad);unir(o.cs)});
+  sal.forEach(l=>{l.cs=unidades(l.veh);unir(l.cs)});
+  const porU=new Map(),porNum=new Map();
+  ots.forEach(o=>{porNum.set(o.ot,o);new Set(o.cs.map(raiz)).forEach(k=>{if(!porU.has(k))porU.set(k,[]);porU.get(k).push(o)})});
+  const activas=(k,f,tol)=>(porU.get(k)||[]).filter(o=>{const fin=o.estado==='Finalizado'?(o.ff>=o.fi?o.ff:o.fi):corte;return mas(o.fi,-tol)<=f&&f<=mas(fin,tol)});
+  const m=new Map();
+  sal.forEach(l=>{
+    const k=l.cs.length?raiz(l.cs[0]):'',clave=l.fecha+'|'+(k||l.veh);
+    let g=m.get(clave);
+    if(!g){g={fecha:l.fecha,k,cs:new Set(),veh:l.veh,lineas:[],total:0,anot:new Set()};m.set(clave,g)}
+    l.cs.forEach(u=>g.cs.add(u));g.lineas.push(l);g.total+=l.total;
+    const n=otEnObs(l.obs);if(n&&porNum.has(n))g.anot.add(porNum.get(n));
+  });
+  G=[...m.values()].map(g=>{
+    const dia=g.k?activas(g.k,g.fecha,0):[],cerca=g.k&&!dia.length?activas(g.k,g.fecha,1):[];
+    g.ots=[...new Set([...g.anot,...dia,...cerca])];
+    g.sit=dia.length>1?'varias':dia.length===1||g.anot.size?'ok':cerca.length?'cerca':g.k?'sin':'nou';
+    g.unidad=g.cs.size?[...g.cs].sort().join(' / '):(g.veh||'(sin vehículo)');
+    return g;
+  }).sort((a,b)=>b.total-a.total);
+  return {sal,corte,del:OT.filter(o=>o.fi.startsWith(mes)&&o.fi<=corte),raiz};
+}
+const meta=(k,d)=>{try{const v=localStorage.getItem('meta_'+k);return v===null?d:+v}catch(e){return d}};
+function minutos(o){if(!o.ff||o.hi==null||o.hf==null)return null;const m=(Date.parse(o.ff)-Date.parse(o.fi))/6e4+o.hf-o.hi;return m>=0?m:null}
+
+function pintar(){
+  const mes=$('mes').value,{sal,corte,del,raiz}=agrupar(mes);
+  const tot=G.reduce((a,g)=>a+g.total,0),por={};Object.keys(SIT).forEach(k=>por[k]=G.filter(g=>g.sit===k).reduce((a,g)=>a+g.total,0));
+  const resp=tot?(por.ok+por.varias)/tot:0;
+  const fin=del.filter(o=>o.estado==='Finalizado'&&minutos(o)!=null),r24=fin.length?fin.filter(o=>minutos(o)<=1440).length/fin.length:0;
+  const viejas=del.filter(o=>o.estado!=='Finalizado'&&(Date.parse(corte)-Date.parse(o.fi))/864e5>3);
+  const rm=new Map();sal.filter(l=>l.cs.length&&/^RE/i.test(l.cod)).forEach(l=>{const k=raiz(l.cs[0])+'|'+l.cod;let r=rm.get(k);if(!r)rm.set(k,r={u:new Set(),cod:l.cod,art:l.art,dias:new Set(),cant:0,total:0});l.cs.forEach(u=>r.u.add(u));r.dias.add(l.fecha);r.cant+=l.cant;r.total+=l.total});
+  const reps=[...rm.values()].filter(r=>r.dias.size>1).sort((a,b)=>b.total-a.total),trep=reps.reduce((a,r)=>a+r.total,0);
+  const K=[
+    ['resp','Repuestos respaldados con OT',P(resp),Q(tot-por.ok-por.varias)+' salieron sin OT del mismo día',resp,90,'min','%'],
+    ['r24','OT resueltas en 24 horas o menos',P(r24),fin.filter(o=>minutos(o)>1440).length+' de '+fin.length+' tardaron más',r24,85,'min','%'],
+    ['ab','OT abiertas con más de 3 días',viejas.length,viejas.slice(0,6).map(o=>o.ot).join(', ')||'Ninguna',viejas.length,0,'max',''],
+    ['rep','Repuestos repetidos por unidad',reps.length,Q(trep)+' en casos para revisar',reps.length,20,'max','']];
+  $('kpis').innerHTML=K.map(k=>{const [id,t,v,d,real,def,tipo,un]=k,mt=meta(id,def),x=un==='%'?real*100:real,bien=tipo==='min'?x>=mt:x<=mt,cerca=tipo==='min'?x>=mt*.85:x<=mt*1.5+2;
+    return `<div class="kpi ${bien?'':cerca?'medio':'mal'}"><span class="q">${t}</span><b>${v}</b><div class="m">${esc(d)}</div><div class="meta">Meta: ${tipo==='min'?'al menos':'máximo'} <input type="number" data-k="${id}" value="${mt}" aria-label="Meta de ${t}">${un} · ${bien?'Cumple':'No cumple'}</div></div>`}).join('');
+  document.querySelectorAll('[data-k]').forEach(i=>i.onchange=()=>{try{localStorage.setItem('meta_'+i.dataset.k,i.value)}catch(e){}pintar()});
+  $('franja').innerHTML='<div class="franja">'+Object.entries(SIT).map(([k,s])=>`<div style="width:${tot?por[k]/tot*100:0}%;background:${s[1]}"></div>`).join('')+'</div><div class="ley">'+Object.entries(SIT).map(([k,s])=>`<span><i style="background:${s[1]}"></i>${s[0]}: <b>${Q(por[k])}</b> (${P(tot?por[k]/tot:0)})</span>`).join('')+`</div><p class="sub" style="margin:8px 0 0">Total del mes: ${Q(tot)} en ${sal.length.toLocaleString('es-GT')} líneas, hasta el ${dmy(corte)}.</p>`;
+  $('rep').innerHTML=reps.length?'<table><tr><th>Unidad</th><th>Código</th><th>Repuesto</th><th>Días</th><th class="n">Cant.</th><th class="n">Total</th></tr>'+reps.map(r=>`<tr><td>${esc([...r.u].join(' / '))}</td><td>${esc(r.cod)}</td><td>${esc(r.art)}</td><td>${[...r.dias].sort().map(d=>dmy(d).slice(0,5)).join(', ')}</td><td class="n">${+r.cant.toFixed(2)}</td><td class="n">${Q(r.total)}</td></tr>`).join('')+'</table>':'<p class="sub">No hay.</p>';
+  const nums=del.map(o=>o.ot).sort((a,b)=>a-b),med=nums[nums.length>>1],raras=del.filter(o=>Math.abs(o.ot-med)>3000);
+  const malas=del.filter(o=>o.malFin);
+  $('c_err').hidden=!raras.length&&!malas.length;
+  $('err').innerHTML=(malas.length?`<p><b>${malas.length} OT</b> tienen en la columna «Hora Fin» una fecha de otro año, distinta a «Fecha Fin» (ejemplo: OT ${malas[0].ot}). Aquí se usa «Fecha Fin»; corrígelo en tu Excel.</p>`:'')+(raras.length?'<p class="sub">Números de OT fuera de la secuencia (posible error de digitación):</p>'+raras.map(o=>`<div>OT <b>${o.ot}</b> · ${esc(o.unidad)} · ${dmy(o.fi)}</div>`).join(''):'');
+  lista();
+}
+function lista(){
+  const s=$('sit').value,q=norm($('q').value);
+  VIS=G.filter(g=>(!s||g.sit===s)&&(!q||norm(g.unidad+' '+g.ots.map(o=>o.ot).join(' ')+' '+g.lineas.map(l=>l.art).join(' ')).includes(q)));
+  $('cuenta').textContent=VIS.length+' grupos · '+Q(VIS.reduce((a,g)=>a+g.total,0))+' · ordenados de mayor a menor costo. Toca una fila para ver el detalle.';
+  let ver=100;
+  const dib=()=>{
+    $('tabla').innerHTML='<table><tr><th>Fecha</th><th>Unidad</th><th>OT</th><th>Situación</th><th class="n">Líneas</th><th class="n">Costo con IVA</th></tr>'+VIS.slice(0,ver).map((g,i)=>`<tr class="g" tabindex="0" data-i="${i}"><td>${dmy(g.fecha)}</td><td><b>${esc(g.unidad)}</b></td><td>${g.ots.map(o=>o.ot).join(', ')||'—'}</td><td><span class="tag" style="background:${SIT[g.sit][1]}">${SIT[g.sit][0]}</span></td><td class="n">${g.lineas.length}</td><td class="n">${Q(g.total)}</td></tr>`).join('')+'</table>'+(VIS.length>ver?'<p><button id="mas">Ver más</button></p>':'');
+    if($('mas'))$('mas').onclick=()=>{ver+=200;dib()};
+    document.querySelectorAll('tr.g').forEach(tr=>{tr.onclick=()=>detalle(tr);tr.onkeydown=e=>{if(e.key==='Enter')detalle(tr)}});
+  };
+  dib();
+}
+function detalle(tr){
+  if(tr.nextSibling&&tr.nextSibling.className==='det'){tr.nextSibling.remove();return}
+  const g=VIS[tr.dataset.i],d=document.createElement('tr');d.className='det';
+  d.innerHTML='<td colspan="6">'+g.ots.map(o=>`<p style="margin:2px 0"><b>OT ${o.ot}</b> · ${esc(o.tipo)} · ${esc(o.estado)} · inició ${dmy(o.fi)}<br>${esc(o.rep)}</p>`).join('')+'<table><tr><th>Envío</th><th>Código</th><th>Repuesto</th><th class="n">Cant.</th><th class="n">Total</th><th>Observación</th></tr>'+g.lineas.map(l=>`<tr><td>${esc(l.env)}</td><td>${esc(l.cod)}</td><td>${esc(l.art)}</td><td class="n">${l.cant}</td><td class="n">${Q(l.total)}</td><td>${esc(l.obs)}</td></tr>`).join('')+'</table></td>';
+  tr.after(d);
+}
+$('sit').innerHTML='<option value="">Todas</option>'+Object.entries(SIT).map(([k,s])=>`<option value="${k}">${s[0]}</option>`).join('');
+$('sit').onchange=lista;$('q').oninput=lista;$('mes').onchange=pintar;
+$('xls').onclick=()=>{
+  const wb=XLSX.utils.book_new();
+  const res=[['Fecha','Unidad','OT','Situación','Líneas','Costo con IVA','Trabajos de las OT']].concat(VIS.map(g=>[dmy(g.fecha),g.unidad,g.ots.map(o=>o.ot).join(', '),SIT[g.sit][0],g.lineas.length,+g.total.toFixed(2),g.ots.map(o=>o.ot+': '+o.rep).join(' | ')]));
+  const det=[['Fecha','Unidad','OT','Situación','Envío','Código','Repuesto','Cantidad','Total con IVA','Observación']].concat(VIS.flatMap(g=>g.lineas.map(l=>[dmy(g.fecha),g.unidad,g.ots.map(o=>o.ot).join(', '),SIT[g.sit][0],l.env,l.cod,l.art,l.cant,l.total,l.obs])));
+  [['Por unidad y día',res,[12,22,20,26,8,14,80]],['Detalle',det,[12,22,20,26,10,12,50,9,14,40]]].forEach(([n,a,w])=>{const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)});
+  XLSX.writeFile(wb,'Control_taller_'+$('mes').value+'.xlsx');
+};
+async function cargar(tipo,input){
+  const f=input.files[0];if(!f)return;
+  $('estado').textContent='Leyendo '+f.name+'…';await new Promise(r=>setTimeout(r,30));
+  try{
+    if(tipo==='ot')OT=await leerOT(f);else SAL=await leerSal(f);
+    if(!OT||!SAL){$('estado').textContent='Listo. Falta elegir el otro archivo.';return}
+    const ms=[...new Set(SAL.map(l=>l.fecha.slice(0,7)))].sort().reverse();
+    $('mes').innerHTML=ms.map(m=>`<option value="${m}">${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('');
+    $('l_mes').hidden=false;$('res').hidden=false;pintar();
+    $('estado').textContent='';
+  }catch(e){$('estado').textContent='No se pudo leer: '+e.message;$('res').hidden=true}
+}
+$('f_ot').onchange=e=>cargar('ot',e.target);$('f_sal').onchange=e=>cargar('sal',e.target);
+</script>
+</body>
+</html>
