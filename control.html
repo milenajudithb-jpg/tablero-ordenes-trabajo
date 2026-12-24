@@ -25,6 +25,20 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:7px 8px;b
 th{font-size:12px;color:#5d6b7a}.n{text-align:right;white-space:nowrap}.scroll{overflow:auto}
 tr.g{cursor:pointer}tr.g:hover td,tr.det td{background:var(--soft,#eef4fc)}
 .tag{font-size:11.5px;border-radius:5px;padding:2px 7px;color:#fff;white-space:nowrap}
+button.kpi{text-align:left;cursor:pointer;color:inherit;font-weight:400;transition:transform .12s,box-shadow .12s}
+button.kpi:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(20,60,120,.16)}
+.kpi[aria-pressed=true]{outline:3px solid var(--teal,#1f5f82);outline-offset:1px}.kpi .ir{display:block;margin-top:8px;font-size:12px;font-weight:700;color:var(--s1d,#1d429f)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line,#dde3ea);margin-bottom:12px}
+.tabs button{background:none;color:var(--ink2,#5d6b7a);border-radius:0;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--s1d,#1d429f);border-bottom-color:var(--fur,#e08a1e)}
+.it{border:1px solid var(--line,#dde3ea);border-radius:10px;margin-bottom:8px;overflow:hidden}
+.it>summary{cursor:pointer;list-style:none;padding:10px 12px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.it>summary::-webkit-details-marker{display:none}.it>summary:hover,.it[open]>summary{background:var(--soft,#eef4fc)}
+.it .dentro{padding:6px 12px 12px}.it .der{margin-left:auto;font-weight:700;white-space:nowrap}.it small{color:var(--ink2,#5d6b7a)}
+.pill{font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 9px;color:#fff;white-space:nowrap}
+.barra{flex-basis:100%;display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--line,#dde3ea)}
+.ley button{background:none;color:inherit;font-weight:400;padding:2px 4px}.ley button:hover{text-decoration:underline}
+.num{width:72px}details.carga>summary{cursor:pointer;font-weight:700}
 #res{grid-template-columns:minmax(0,1fr)}#res>*{min-width:0}
 [hidden]{display:none!important}
 footer{text-align:center;font-size:12px;padding:0 14px 26px}
@@ -37,7 +51,7 @@ footer{text-align:center;font-size:12px;padding:0 14px 26px}
 <header><h1>Control de Taller<small>Repuestos por unidad y día, cruzados con las órdenes de trabajo</small><small>Autor: Cumplimiento TRANSDA</small></h1></header>
 <main>
 <section class="card">
-  <h2>Carga tus dos archivos</h2>
+  <details class="carga" id="caja" open><summary id="caja_t">Carga tus dos archivos</summary>
   <p class="sub" id="ayuda">Escribe tu PIN para ver los últimos datos publicados.</p>
   <div class="row" id="gate" style="margin-bottom:10px"><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></label><button id="entrar">Entrar</button></div>
   <p id="publicado" style="margin:0 0 10px;font-weight:700"></p>
@@ -46,22 +60,28 @@ footer{text-align:center;font-size:12px;padding:0 14px 26px}
     <label>Salidas de repuestos<input type="file" id="f_sal" accept=".xlsx,.xls"></label>
   </div>
   <div class="row" style="margin-top:10px"><label id="l_mes" hidden>Mes<select id="mes"></select></label><button id="act" hidden>Ver lo más reciente</button><button id="salir" hidden>Salir</button></div>
+  </details>
   <p class="sub" id="estado" style="margin:10px 0 0" role="status"></p>
 </section>
 <div id="res" hidden style="display:grid;gap:16px">
   <section class="kpis" id="kpis"></section>
   <section class="card"><h2>¿Cuánto de lo que salió de bodega tiene orden de trabajo?</h2><div id="franja"></div></section>
-  <section class="card">
-    <h2>Repuestos por unidad y día</h2>
+  <section class="card" id="panel">
+    <div class="tabs" role="tablist"><button role="tab" data-t="al">Alertas</button><button role="tab" data-t="un">Por unidad</button><button role="tab" data-t="ot">OT pendientes</button></div>
     <div class="row" style="margin-bottom:10px">
-      <label>Situación<select id="sit"></select></label>
       <label>Buscar unidad, OT o repuesto<input id="q" type="search"></label>
+      <label class="f_al">Ver<select id="clase"><option value="">Todas las alertas</option><option value="cant">Cantidad alta</option><option value="seg">Muy seguidas</option></select></label>
+      <label class="f_al">Cantidad alta desde<input class="num" id="minc" type="number" min="2" value="4"></label>
+      <label class="f_al">Muy seguidas: hasta (días)<input class="num" id="maxd" type="number" min="0" value="7"></label>
+      <label class="f_al">Solo desde (Q)<input class="num" id="minq" type="number" min="0" step="100" value="500"></label>
+      <label class="f_al">Incluir<select id="tipo"><option value="re">Solo repuestos (RE)</option><option value="">Todo, con insumos</option></select></label>
+      <label class="f_un">Situación<select id="sit"></select></label>
+      <label class="f_ot">Ver<select id="quecosa"><option value="ab">Abiertas con más de 3 días</option><option value="tarde">Tardaron más de 24 horas</option></select></label>
       <button id="xls">Descargar en Excel</button>
     </div>
     <p class="sub" id="cuenta"></p>
-    <div class="scroll" id="tabla"></div>
+    <div id="tabla"></div>
   </section>
-  <section class="card"><h2>Repuestos que se repiten en la misma unidad</h2><p class="sub">Mismo código RE entregado a la misma unidad en dos o más días del mes. Revisa si fue falla repetida, mala calidad o salida duplicada.</p><div class="scroll" id="rep" style="max-height:340px"></div></section>
   <section class="card" id="c_err" hidden><h2>Datos por corregir en el Excel de OT</h2><div id="err"></div></section>
 </div>
 </main>
@@ -158,57 +178,105 @@ let METAS={};
 const meta=(k,d)=>{try{const v=localStorage.getItem('meta_'+k);if(v!==null)return +v}catch(e){}return METAS[k]??d};
 function minutos(o){if(!o.ff||o.hi==null||o.hf==null)return null;const m=(Date.parse(o.ff)-Date.parse(o.fi))/6e4+o.hf-o.hi;return m>=0?m:null}
 
+let X={},TAB='al',SEL='rep',VER=10,AL=[];
+const num=(id,d)=>{const v=parseInt($(id).value,10);return v>=0?v:d};
+const pill=k=>`<span class="pill" style="background:${SIT[k][1]}">${SIT[k][0]}</span>`;
+function alertas(){
+  const minc=Math.max(2,num('minc',4)),maxd=num('maxd',7),minq=num('minq',500),solo=$('tipo').value==='re',m=new Map();
+  G.forEach(g=>g.lineas.forEach(l=>{
+    if(!g.k||(solo&&!/^RE/i.test(l.cod)))return;
+    const k=g.k+'|'+l.cod;let a=m.get(k);
+    if(!a)m.set(k,a={k:g.k,cod:l.cod,art:l.art,u:new Set(),dias:new Map(),ots:new Set(),lineas:[],cant:0,total:0});
+    g.cs.forEach(u=>a.u.add(u));g.ots.forEach(o=>a.ots.add(o.ot));a.lineas.push(l);a.cant+=l.cant;a.total+=l.total;
+    if(!a.dias.has(l.fecha))a.dias.set(l.fecha,new Set());a.dias.get(l.fecha).add(l.env);
+  }));
+  return [...m.values()].map(a=>{
+    const d=[...a.dias.keys()].sort();let gap=null,doble=false;
+    d.forEach((x,i)=>{if(a.dias.get(x).size>1)doble=true;if(i){const n=Math.round((Date.parse(x)-Date.parse(d[i-1]))/864e5);if(gap===null||n<gap)gap=n}});
+    a.fechas=d;a.cant=+a.cant.toFixed(2);a.unidad=[...a.u].sort().join(' / ');
+    a.esCant=a.cant>=minc;a.doble=doble;a.gap=doble?0:gap;a.esSeg=a.gap!==null&&a.gap<=maxd;
+    return a;
+  }).filter(a=>(a.esCant||a.esSeg)&&a.total>=minq).sort((a,b)=>(b.esCant&&b.esSeg)-(a.esCant&&a.esSeg)||b.total-a.total);
+}
+const motivo=a=>a.doble?'2 vales o más el mismo día':a.gap===1?'volvió a salir al día siguiente':'volvió a salir a los '+a.gap+' días';
+function lineasTabla(ls,conFecha){
+  return '<div class="scroll"><table><tr>'+(conFecha?'<th>Fecha</th>':'')+'<th>Envío</th><th>Repuesto</th><th class="n">Cant.</th><th class="n">Total</th><th>Observación</th></tr>'+
+    ls.map(l=>'<tr>'+(conFecha?`<td>${dmy(l.fecha)}</td>`:'')+`<td>${esc(l.env)}</td><td>${esc(l.art)}<br><small>${esc(l.cod)}</small></td><td class="n">${l.cant}</td><td class="n">${Q(l.total)}</td><td>${esc(l.obs)}</td></tr>`).join('')+'</table></div>';
+}
 function pintar(){
-  const mes=$('mes').value,{sal,corte,del,raiz}=agrupar(mes);
+  const {sal,corte,del}=agrupar($('mes').value);
   const tot=G.reduce((a,g)=>a+g.total,0),por={};Object.keys(SIT).forEach(k=>por[k]=G.filter(g=>g.sit===k).reduce((a,g)=>a+g.total,0));
   const resp=tot?(por.ok+por.varias)/tot:0;
-  const fin=del.filter(o=>o.estado==='Finalizado'&&minutos(o)!=null),r24=fin.length?fin.filter(o=>minutos(o)<=1440).length/fin.length:0;
-  const viejas=del.filter(o=>o.estado!=='Finalizado'&&(Date.parse(corte)-Date.parse(o.fi))/864e5>3);
-  const rm=new Map();sal.filter(l=>l.cs.length&&/^RE/i.test(l.cod)).forEach(l=>{const k=raiz(l.cs[0])+'|'+l.cod;let r=rm.get(k);if(!r)rm.set(k,r={u:new Set(),cod:l.cod,art:l.art,dias:new Set(),cant:0,total:0});l.cs.forEach(u=>r.u.add(u));r.dias.add(l.fecha);r.cant+=l.cant;r.total+=l.total});
-  const reps=[...rm.values()].filter(r=>r.dias.size>1).sort((a,b)=>b.total-a.total),trep=reps.reduce((a,r)=>a+r.total,0);
+  const dias=o=>Math.round((Date.parse(corte)-Date.parse(o.fi))/864e5);
+  const fin=del.filter(o=>o.estado==='Finalizado'&&minutos(o)!=null),tarde=fin.filter(o=>minutos(o)>1440).sort((a,b)=>minutos(b)-minutos(a)),r24=fin.length?1-tarde.length/fin.length:0;
+  const viejas=del.filter(o=>o.estado!=='Finalizado'&&dias(o)>3).sort((a,b)=>a.fi.localeCompare(b.fi));
+  AL=alertas();X={del,corte,dias,tarde,viejas};
+  const ta=AL.reduce((a,r)=>a+r.total,0);
   const K=[
-    ['resp','Repuestos respaldados con OT',P(resp),Q(tot-por.ok-por.varias)+' salieron sin OT del mismo día',resp,90,'min','%'],
-    ['r24','OT resueltas en 24 horas o menos',P(r24),fin.filter(o=>minutos(o)>1440).length+' de '+fin.length+' tardaron más',r24,85,'min','%'],
-    ['ab','OT abiertas con más de 3 días',viejas.length,viejas.slice(0,6).map(o=>o.ot).join(', ')||'Ninguna',viejas.length,0,'max',''],
-    ['rep','Repuestos repetidos por unidad',reps.length,Q(trep)+' en casos para revisar',reps.length,20,'max','']];
-  $('kpis').innerHTML=K.map(k=>{const [id,t,v,d,real,def,tipo,un]=k,mt=meta(id,def),x=un==='%'?real*100:real,bien=tipo==='min'?x>=mt:x<=mt,cerca=tipo==='min'?x>=mt*.85:x<=mt*1.5+2;
-    return `<div class="kpi ${bien?'':cerca?'medio':'mal'}"><span class="q">${t}</span><b>${v}</b><div class="m">${esc(d)}</div><div class="meta">Meta: ${tipo==='min'?'al menos':'máximo'} <input type="number" data-k="${id}" value="${mt}" aria-label="Meta de ${t}">${un} · ${bien?'Cumple':'No cumple'}</div></div>`}).join('');
-  document.querySelectorAll('[data-k]').forEach(i=>i.onchange=()=>{try{localStorage.setItem('meta_'+i.dataset.k,i.value)}catch(e){}pintar()});
-  $('franja').innerHTML='<div class="franja">'+Object.entries(SIT).map(([k,s])=>`<div style="width:${tot?por[k]/tot*100:0}%;background:${s[1]}"></div>`).join('')+'</div><div class="ley">'+Object.entries(SIT).map(([k,s])=>`<span><i style="background:${s[1]}"></i>${s[0]}: <b>${Q(por[k])}</b> (${P(tot?por[k]/tot:0)})</span>`).join('')+`</div><p class="sub" style="margin:8px 0 0">Total del mes: ${Q(tot)} en ${sal.length.toLocaleString('es-GT')} líneas, hasta el ${dmy(corte)}.</p>`;
-  $('rep').innerHTML=reps.length?'<table><tr><th>Unidad</th><th>Código</th><th>Repuesto</th><th>Días</th><th class="n">Cant.</th><th class="n">Total</th></tr>'+reps.map(r=>`<tr><td>${esc([...r.u].join(' / '))}</td><td>${esc(r.cod)}</td><td>${esc(r.art)}</td><td>${[...r.dias].sort().map(d=>dmy(d).slice(0,5)).join(', ')}</td><td class="n">${+r.cant.toFixed(2)}</td><td class="n">${Q(r.total)}</td></tr>`).join('')+'</table>':'<p class="sub">No hay.</p>';
-  const nums=del.map(o=>o.ot).sort((a,b)=>a-b),med=nums[nums.length>>1],raras=del.filter(o=>Math.abs(o.ot-med)>3000);
-  const malas=del.filter(o=>o.malFin);
+    ['resp','Repuestos respaldados con OT',P(resp),Q(tot-por.ok-por.varias)+' sin OT del mismo día',resp,90,'min','%','Ver unidades sin OT'],
+    ['r24','OT resueltas en 24 horas o menos',P(r24),tarde.length+' de '+fin.length+' tardaron más',r24,85,'min','%','Ver las que tardaron'],
+    ['ab','OT abiertas con más de 3 días',viejas.length,'al '+dmy(corte),viejas.length,0,'max','','Ver cuáles son'],
+    ['rep','Alertas de repuestos',AL.length,AL.filter(a=>a.esCant).length+' por cantidad · '+AL.filter(a=>a.esSeg).length+' muy seguidas · '+Q(ta)+' · casos desde Q '+num('minq',500),AL.length,20,'max','','Ver alertas']];
+  $('kpis').innerHTML=K.map(k=>{const [id,t,v,d,real,def,tipo,un,ir]=k,mt=meta(id,def),x=un==='%'?real*100:real,bien=tipo==='min'?x>=mt:x<=mt,cerca=tipo==='min'?x>=mt*.85:x<=mt*1.5+2;
+    return `<button class="kpi ${bien?'':cerca?'medio':'mal'}" data-kpi="${id}" aria-pressed="${SEL===id}"><span class="q">${t}</span><b>${v}</b><span class="m" style="display:block">${esc(d)}</span><span class="m" style="display:block">Meta: ${tipo==='min'?'al menos':'máximo'} ${mt}${un?' '+un:''} · ${bien?'Cumple':'No cumple'}</span><span class="ir">${ir} →</span></button>`}).join('');
+  document.querySelectorAll('[data-kpi]').forEach(b=>b.onclick=()=>abrir(b.dataset.kpi));
+  $('franja').innerHTML='<div class="franja">'+Object.entries(SIT).map(([k,s])=>`<div style="width:${tot?por[k]/tot*100:0}%;background:${s[1]}" title="${s[0]}"></div>`).join('')+'</div><div class="ley">'+Object.entries(SIT).map(([k,s])=>`<button data-sit="${k}"><i style="background:${s[1]}"></i>${s[0]}: <b>${Q(por[k])}</b> (${P(tot?por[k]/tot:0)})</button>`).join('')+`</div><p class="sub" style="margin:8px 0 0">Total del mes: ${Q(tot)} en ${sal.length.toLocaleString('es-GT')} líneas, hasta el ${dmy(corte)}.</p>`;
+  document.querySelectorAll('[data-sit]').forEach(b=>b.onclick=()=>{$('sit').value=b.dataset.sit;ir('un')});
+  const nums=del.map(o=>o.ot).sort((a,b)=>a-b),med=nums[nums.length>>1],raras=del.filter(o=>Math.abs(o.ot-med)>3000),malas=del.filter(o=>o.malFin);
   $('c_err').hidden=!raras.length&&!malas.length;
-  $('err').innerHTML=(malas.length?`<p><b>${malas.length} OT</b> tienen en la columna «Hora Fin» una fecha de otro año, distinta a «Fecha Fin» (ejemplo: OT ${malas[0].ot}). Aquí se usa «Fecha Fin»; corrígelo en tu Excel.</p>`:'')+(raras.length?'<p class="sub">Números de OT fuera de la secuencia (posible error de digitación):</p>'+raras.map(o=>`<div>OT <b>${o.ot}</b> · ${esc(o.unidad)} · ${dmy(o.fi)}</div>`).join(''):'');
+  $('err').innerHTML=(malas.length?`<p><b>${malas.length} OT</b> tienen en «Hora Fin» una fecha de otro año (ejemplo: OT ${malas[0].ot}). Aquí se usa «Fecha Fin».</p>`:'')+(raras.length?'<p class="sub">Números de OT fuera de la secuencia:</p>'+raras.map(o=>`<div>OT <b>${o.ot}</b> · ${esc(o.unidad)} · ${dmy(o.fi)}</div>`).join(''):'');
   lista();
 }
-function lista(){
-  const s=$('sit').value,q=norm($('q').value);
-  VIS=G.filter(g=>(!s||g.sit===s)&&(!q||norm(g.unidad+' '+g.ots.map(o=>o.ot).join(' ')+' '+g.lineas.map(l=>l.art).join(' ')).includes(q)));
-  $('cuenta').textContent=VIS.length+' grupos · '+Q(VIS.reduce((a,g)=>a+g.total,0))+' · ordenados de mayor a menor costo. Toca una fila para ver el detalle.';
-  let ver=100;
-  const dib=()=>{
-    $('tabla').innerHTML='<table><tr><th>Fecha</th><th>Unidad</th><th>OT</th><th>Situación</th><th class="n">Líneas</th><th class="n">Costo con IVA</th></tr>'+VIS.slice(0,ver).map((g,i)=>`<tr class="g" tabindex="0" data-i="${i}"><td>${dmy(g.fecha)}</td><td><b>${esc(g.unidad)}</b></td><td>${g.ots.map(o=>o.ot).join(', ')||'—'}</td><td><span class="tag" style="background:${SIT[g.sit][1]}">${SIT[g.sit][0]}</span></td><td class="n">${g.lineas.length}</td><td class="n">${Q(g.total)}</td></tr>`).join('')+'</table>'+(VIS.length>ver?'<p><button id="mas">Ver más</button></p>':'');
-    if($('mas'))$('mas').onclick=()=>{ver+=200;dib()};
-    document.querySelectorAll('tr.g').forEach(tr=>{tr.onclick=()=>detalle(tr);tr.onkeydown=e=>{if(e.key==='Enter')detalle(tr)}});
-  };
-  dib();
+function abrir(id){
+  SEL=id;
+  if(id==='resp'){$('sit').value='sin';ir('un')}
+  else if(id==='rep'){$('clase').value='';ir('al')}
+  else{$('quecosa').value=id==='ab'?'ab':'tarde';ir('ot')}
+  $('panel').scrollIntoView({behavior:'smooth'});
 }
-function detalle(tr){
-  if(tr.nextSibling&&tr.nextSibling.className==='det'){tr.nextSibling.remove();return}
-  const g=VIS[tr.dataset.i],d=document.createElement('tr');d.className='det';
-  d.innerHTML='<td colspan="6">'+g.ots.map(o=>`<p style="margin:2px 0"><b>OT ${o.ot}</b> · ${esc(o.tipo)} · ${esc(o.estado)} · inició ${dmy(o.fi)}<br>${esc(o.rep)}</p>`).join('')+'<table><tr><th>Envío</th><th>Código</th><th>Repuesto</th><th class="n">Cant.</th><th class="n">Total</th><th>Observación</th></tr>'+g.lineas.map(l=>`<tr><td>${esc(l.env)}</td><td>${esc(l.cod)}</td><td>${esc(l.art)}</td><td class="n">${l.cant}</td><td class="n">${Q(l.total)}</td><td>${esc(l.obs)}</td></tr>`).join('')+'</table></td>';
-  tr.after(d);
+function ir(t){TAB=t;VER=10;document.querySelectorAll('[data-kpi]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kpi===SEL));lista()}
+function lista(){
+  document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===TAB));
+  ['al','un','ot'].forEach(t=>document.querySelectorAll('.f_'+t).forEach(e=>e.hidden=t!==TAB));
+  const q=norm($('q').value);let items=[],texto='';
+  if(TAB==='al'){
+    const c=$('clase').value;
+    const L=AL.filter(a=>(!c||(c==='cant'?a.esCant:a.esSeg))&&(!q||norm(a.unidad+' '+a.art+' '+a.cod+' '+[...a.ots].join(' ')).includes(q)));
+    texto=L.length+' alertas. Primero las que cumplen las dos condiciones, luego por costo. Son casos para revisar: varias piezas pueden ser lo normal en algunos repuestos.';
+    items=L.map(a=>`<details class="it"><summary><b>${esc(a.unidad)}</b><span>${esc(a.art)}</span>${a.esCant?`<span class="pill" style="background:#9a4f00">${a.cant} en el mes</span>`:''}${a.esSeg?`<span class="pill" style="background:#b42318">${motivo(a)}</span>`:''}<span class="der">${Q(a.total)}</span></summary><div class="dentro"><p class="sub">OT relacionadas: ${[...a.ots].join(', ')||'ninguna'}</p>${lineasTabla([...a.lineas].sort((x,y)=>x.fecha.localeCompare(y.fecha)),true)}</div></details>`);
+  }else if(TAB==='un'){
+    const s=$('sit').value,m=new Map();
+    G.filter(g=>(!s||g.sit===s)&&(!q||norm(g.unidad+' '+g.ots.map(o=>o.ot).join(' ')+' '+g.lineas.map(l=>l.art).join(' ')).includes(q))).forEach(g=>{
+      const k=g.k||g.unidad;let u=m.get(k);if(!u)m.set(k,u={k:g.k,cs:new Set(),veh:g.unidad,g:[],total:0});
+      g.cs.forEach(x=>u.cs.add(x));u.g.push(g);u.total+=g.total});
+    const L=[...m.values()].sort((a,b)=>b.total-a.total),max=L[0]?.total||1;
+    texto=L.length+' unidades · '+Q(L.reduce((a,u)=>a+u.total,0))+'. Toca una unidad para ver sus días.';
+    items=L.map(u=>{const n=AL.filter(a=>a.k===u.k&&u.k).length,nombre=u.cs.size?[...u.cs].sort().join(' / '):u.veh;
+      return `<details class="it"><summary><b>${esc(nombre)}</b><small>${u.g.length} día(s)</small>${n?`<span class="pill" style="background:#b42318">${n} alerta(s)</span>`:''}<span class="der">${Q(u.total)}</span><span class="barra" style="width:${Math.max(3,u.total/max*100)}%;flex-basis:${Math.max(3,u.total/max*100)}%">${Object.entries(SIT).map(([k,x])=>`<span style="background:${x[1]};width:${u.total?u.g.filter(g=>g.sit===k).reduce((a,g)=>a+g.total,0)/u.total*100:0}%"></span>`).join('')}</span></summary><div class="dentro">`+
+      [...u.g].sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(g=>`<details class="it"><summary><b>${dmy(g.fecha)}</b><small>OT ${g.ots.map(o=>o.ot).join(', ')||'—'}</small>${pill(g.sit)}<span class="der">${Q(g.total)}</span></summary><div class="dentro">${g.ots.map(o=>`<p style="margin:2px 0 8px"><b>OT ${o.ot}</b> · ${esc(o.tipo)} · ${esc(o.estado)}<br>${esc(o.rep)}</p>`).join('')}${lineasTabla(g.lineas)}</div></details>`).join('')+'</div></details>'});
+  }else{
+    const ab=$('quecosa').value==='ab',L=(ab?X.viejas:X.tarde).filter(o=>!q||norm(o.ot+' '+o.unidad+' '+o.rep).includes(q));
+    texto=L.length+' OT'+(ab?', de la más antigua a la más reciente.':', de la más demorada a la menos.');
+    items=L.map(o=>`<details class="it"><summary><b>OT ${o.ot}</b><span>${esc(o.unidad)}</span><small>${esc(o.tipo)} · inició ${dmy(o.fi)}</small><span class="der">${ab?X.dias(o)+' días':(minutos(o)/60).toFixed(1)+' h'}</span></summary><div class="dentro">${esc(o.rep)||'Sin reporte.'}<br><small>${esc(o.estado)}</small></div></details>`);
+  }
+  $('cuenta').textContent=texto;
+  $('tabla').innerHTML=items.slice(0,VER).join('')+(items.length>VER?`<p><button id="mas">Ver más (${items.length-VER})</button></p>`:'')||'<p class="sub">Nada por mostrar.</p>';
+  if($('mas'))$('mas').onclick=()=>{VER+=20;lista()};
 }
 $('sit').innerHTML='<option value="">Todas</option>'+Object.entries(SIT).map(([k,s])=>`<option value="${k}">${s[0]}</option>`).join('');
-$('sit').onchange=lista;$('q').oninput=lista;$('mes').onchange=pintar;
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>ir(b.dataset.t));
+['sit','quecosa','clase'].forEach(i=>$(i).onchange=()=>{VER=10;lista()});
+['minc','maxd','minq','tipo'].forEach(i=>$(i).onchange=pintar);
+$('q').oninput=()=>{VER=10;lista()};$('mes').onchange=pintar;
 $('xls').onclick=()=>{
-  const wb=XLSX.utils.book_new();
-  const res=[['Fecha','Unidad','OT','Situación','Líneas','Costo con IVA','Trabajos de las OT']].concat(VIS.map(g=>[dmy(g.fecha),g.unidad,g.ots.map(o=>o.ot).join(', '),SIT[g.sit][0],g.lineas.length,+g.total.toFixed(2),g.ots.map(o=>o.ot+': '+o.rep).join(' | ')]));
-  const det=[['Fecha','Unidad','OT','Situación','Envío','Código','Repuesto','Cantidad','Total con IVA','Observación']].concat(VIS.flatMap(g=>g.lineas.map(l=>[dmy(g.fecha),g.unidad,g.ots.map(o=>o.ot).join(', '),SIT[g.sit][0],l.env,l.cod,l.art,l.cant,l.total,l.obs])));
-  [['Por unidad y día',res,[12,22,20,26,8,14,80]],['Detalle',det,[12,22,20,26,10,12,50,9,14,40]]].forEach(([n,a,w])=>{const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)});
-  wb.Props={Author:'Cumplimiento TRANSDA'};
-  XLSX.writeFile(wb,'Control_taller_'+$('mes').value+'.xlsx');
+  const wb=XLSX.utils.book_new(),gs=[...G].sort((a,b)=>b.total-a.total);
+  const hojas=[
+    ['Alertas',[['Unidad','Código','Repuesto','Cantidad','Total con IVA','Cantidad alta','Muy seguidas','Fechas','OT']].concat(AL.map(a=>[a.unidad,a.cod,a.art,a.cant,+a.total.toFixed(2),a.esCant?'Sí':'',a.esSeg?motivo(a):'',a.fechas.map(dmy).join(', '),[...a.ots].join(', ')])),[22,12,50,10,14,14,32,40,30]],
+    ['Por unidad y día',[['Fecha','Unidad','OT','Situación','Líneas','Costo con IVA']].concat(gs.map(g=>[dmy(g.fecha),g.unidad,g.ots.map(o=>o.ot).join(', '),SIT[g.sit][0],g.lineas.length,+g.total.toFixed(2)])),[12,22,20,26,8,14]],
+    ['Detalle',[['Fecha','Unidad','OT','Situación','Envío','Código','Repuesto','Cantidad','Total con IVA','Observación']].concat(gs.flatMap(g=>g.lineas.map(l=>[dmy(g.fecha),g.unidad,g.ots.map(o=>o.ot).join(', '),SIT[g.sit][0],l.env,l.cod,l.art,l.cant,l.total,l.obs]))),[12,22,20,26,10,12,50,9,14,40]],
+    ['OT pendientes',[['Motivo','OT','Unidad','Tipo','Inicio','Estado','Trabajo']].concat([['Abierta +3 días',X.viejas],['Tardó +24 h',X.tarde]].flatMap(([m,l])=>l.map(o=>[m,o.ot,o.unidad,o.tipo,dmy(o.fi),o.estado,o.rep]))),[18,9,18,16,12,14,80]]];
+  hojas.forEach(([n,a,w])=>{const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)});
+  wb.Props={Author:'Cumplimiento TRANSDA'};XLSX.writeFile(wb,'Control_taller_'+$('mes').value+'.xlsx');
 };
 const API_URL='https://script.google.com/macros/s/AKfycbzidXNiY79btdnniZBrz42rVfpFXcEBzSosGYgTzSgSoW4phNv0s61iHe26M-LxNrbS-w/exec';
 let PIN=null,NUEVO={};
@@ -224,7 +292,7 @@ function mostrar(){
   const ms=[...new Set(SAL.map(l=>l.fecha.slice(0,7)))].sort().reverse(),antes=$('mes').value;
   $('mes').innerHTML=ms.map(m=>`<option value="${m}">${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('');
   if(ms.includes(antes))$('mes').value=antes;
-  $('l_mes').hidden=false;$('res').hidden=false;pintar();
+  $('l_mes').hidden=false;$('res').hidden=false;$('caja').open=false;$('caja_t').textContent='Cargar archivos y elegir mes';pintar();
 }
 async function traer(){
   $('estado').textContent='Buscando los últimos datos…';
